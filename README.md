@@ -17,6 +17,7 @@ scripts/get_bfcl.sh      fetch pinned BFCL eval files (eval + decontamination on
 
 ## Cluster (UVA Rivanna)
 ```bash
+rsync -a --exclude data/gen ./ rivanna:cs6501/   # sync code (incl. .git) from your laptop
 ssh rivanna && cd ~/cs6501
 ./scripts/get_bfcl.sh
 sbatch slurm/gen_data.sbatch configs/data_v1.yaml                 # full v1 data
