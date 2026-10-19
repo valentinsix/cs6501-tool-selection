@@ -1,0 +1,96 @@
+"""Internal validation on our held-out synthetic families (not BFCL; that is Person B's pipeline).
+
+  python -m toolsel.eval_internal --model Qwen/Qwen3.5-0.8B --data data/gen/v1/val.jsonl \
+         [--out results.json] [--limit N]
+
+--model is a HF id or a local dir (e.g. a run's merged/ folder). Greedy decoding, same prompt
+as training (toolsel.format.render_prompt).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+
+from toolsel.data.pipeline import _norm
+from toolsel.format import ParseError, parse_tool_calls, render_prompt
+
+
+def score(pred_text: str, ex: dict) -> dict:
+    gold = ex["target"]
+    try:
+        calls = parse_tool_calls(pred_text, ex["tools"])
+    except ParseError:
+        return {"parsed": 0, "tool": 0, "args": 0, "exact": 0, "error": "malformed"}
+    call = calls[0]
+    tool_ok = int(len(calls) == 1 and call["name"] == gold["name"])
+    pa, ga = _norm(call["arguments"]), _norm(gold["arguments"])
+    args_ok = int(tool_ok and pa == ga)
+    if not tool_ok:
+        err = "wrong_tool" if call["name"] in {t["name"] for t in ex["tools"]} else "hallucinated_tool"
+        if len(calls) != 1:
+            err = "multiple_calls"
+    elif args_ok:
+        err = None
+    elif set(pa) - set(ga):
+        err = "extra_args"
+    elif set(ga) - set(pa):
+        err = "missing_args"
+    else:
+        err = "wrong_values"
+    return {"parsed": 1, "tool": tool_ok, "args": args_ok, "exact": args_ok, "error": err}
+
+
+def summarize(rows: list[dict]) -> dict:
+    def agg(rs):
+        n = len(rs)
+        out = {"n": n}
+        for k in ["parsed", "tool", "exact"]:
+            out[k] = round(sum(r[k] for r in rs) / max(1, n), 4)
+        errs = defaultdict(int)
+        for r in rs:
+            if r["error"]:
+                errs[r["error"]] += 1
+        out["errors"] = dict(errs)
+        return out
+    res = {"overall": agg(rows)}
+    for key in ["distractor_type", "n_tools"]:
+        groups = defaultdict(list)
+        for r in rows:
+            groups[str(r[key])].append(r)
+        res[f"by_{key}"] = {k: agg(v) for k, v in sorted(groups.items())}
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--out")
+    ap.add_argument("--limit", type=int)
+    ap.add_argument("--max-model-len", type=int, default=4096)
+    ap.add_argument("--gpu-memory-utilization", type=float, default=0.85)
+    args = ap.parse_args()
+
+    from vllm import LLM, SamplingParams
+    rows = [json.loads(l) for l in open(args.data) if l.strip()][:args.limit]
+    llm = LLM(model=args.model, max_model_len=args.max_model_len, seed=0,
+              gpu_memory_utilization=args.gpu_memory_utilization,
+              limit_mm_per_prompt={"image": 0, "video": 0})
+    tok = llm.get_tokenizer()
+    prompts = [render_prompt(tok, r["query"], r["tools"]) for r in rows]
+    outs = llm.generate(prompts, SamplingParams(temperature=0.0, max_tokens=512))
+    scored = []
+    for r, o in zip(rows, outs):
+        s = score(o.outputs[0].text, r)
+        scored.append({**s, "id": r["id"], "distractor_type": r["distractor_type"],
+                       "n_tools": r["n_tools"], "output": o.outputs[0].text})
+    summary = {"model": args.model, "data": args.data, **summarize(scored)}
+    print(json.dumps(summary, indent=2))
+    if args.out:
+        json.dump({**summary, "predictions": scored}, open(args.out, "w"), indent=2)
+
+
+if __name__ == "__main__":
+    main()
