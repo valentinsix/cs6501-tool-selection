@@ -448,7 +448,8 @@ def main():
         if teacher is None:
             from toolsel.data.teacher import Teacher
             teacher = Teacher(cfg["teacher"], max_model_len=cfg["max_model_len"],
-                              gpu_memory_utilization=cfg["gpu_memory_utilization"], seed=cfg["seed"])
+                              gpu_memory_utilization=cfg["gpu_memory_utilization"], seed=cfg["seed"],
+                              **cfg.get("teacher_vllm_kwargs", {}))
         return teacher
 
     for stage in stages:

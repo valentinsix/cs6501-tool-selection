@@ -3,7 +3,9 @@ gen_version: v1
 out_dir: data/gen/v1
 seed: 0
 
-teacher: Qwen/Qwen3.5-9B        # open-weight teacher; fits a 24GB gpu-mig slice in bf16
+teacher: Qwen/Qwen3.5-9B        # open-weight teacher, served with vLLM on a 24GB gpu-mig slice
+teacher_vllm_kwargs:
+  quantization: fp8             # bf16 weights (17.8GB) leave no room for KV cache / CUDA graphs
 max_model_len: 8192
 gpu_memory_utilization: 0.92
 
