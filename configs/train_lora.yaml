@@ -9,8 +9,10 @@ seed: 0
 lora_r: 16
 lora_alpha: 32
 lora_dropout: 0.05
-# language-model linear layers only (the vision tower is never used)
-lora_target_modules: "TBD"
+# Language-model linear layers only (vision tower unused). Qwen3.5-0.8B is hybrid: 18 Gated
+# DeltaNet layers (in_proj_qkv, in_proj_z, out_proj) + 6 full-attention layers (q/k/v/o_proj),
+# all with gate/up/down MLPs. The tiny in_proj_a/b gate projections are left frozen.
+lora_target_modules: '.*language_model.*\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|gate_proj|up_proj|down_proj)'
 
 epochs: 3
 lr: 2.0e-4

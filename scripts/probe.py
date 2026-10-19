@@ -24,6 +24,8 @@ print("example names:", [n for n, mm in m.named_modules() if isinstance(mm, torc
 print("params total", sum(p.numel() for p in m.parameters()) / 1e6, "M")
 del m
 
+if __name__ != "__main__":  # vLLM spawns workers that re-import this file
+    sys.exit(0)
 from toolsel.data.teacher import Teacher
 from toolsel.data.pipeline import FAMILY_JS, FAMILY_PROMPT
 t = Teacher("Qwen/Qwen3.5-9B", max_model_len=8192, gpu_memory_utilization=0.92)
