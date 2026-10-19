@@ -1,0 +1,21 @@
+# Synthetic data v1 (Phase 1). Run: sbatch slurm/gen_data.sbatch configs/data_v1.yaml
+gen_version: v1
+out_dir: data/gen/v1
+seed: 0
+
+teacher: Qwen/Qwen3.5-9B        # open-weight teacher; fits a 24GB gpu-mig slice in bf16
+max_model_len: 8192
+gpu_memory_utilization: 0.92
+
+families_per_service: 2         # ~114 services x 2 -> ~230 families of 3-6 related tools
+n_examples: 7000                # raw generations; ~5K expected after verification/filtering
+n_tools_weights: {2: 0.3, 3: 0.35, 4: 0.35}
+distractor_mix: {hard: 0.5, mixed: 0.25, random: 0.25}
+optional_prob: 0.35             # chance each optional parameter is filled in the gold call
+verify_thinking: false          # blind-solve with thinking on (slower, stricter)
+
+bfcl_dir: data/bfcl
+bfcl_sim_threshold: 0.5         # shingle Jaccard vs any BFCL question -> drop
+dedup_threshold: 0.8            # near-duplicate threshold within our data
+val_family_frac: 0.06           # families held out entirely for internal validation
+max_val: 400

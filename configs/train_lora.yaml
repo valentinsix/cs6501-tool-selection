@@ -1,0 +1,22 @@
+# LoRA SFT for Qwen3.5-0.8B. Run: sbatch slurm/train.sbatch configs/train_lora.yaml [extra args]
+model: Qwen/Qwen3.5-0.8B
+train: data/gen/v1/train.jsonl
+val: data/gen/v1/val.jsonl
+max_val_loss: 200
+output_root: /scratch/jes8ft/cs6501/checkpoints
+seed: 0
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+# language-model linear layers only (the vision tower is never used)
+lora_target_modules: "TBD"
+
+epochs: 3
+lr: 2.0e-4
+warmup_ratio: 0.03
+batch_size: 8
+grad_accum: 4          # effective batch 32
+max_len: 2048
+logging_steps: 5
+save_merged: true

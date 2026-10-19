@@ -1,0 +1,183 @@
+\pdfoutput=1
+
+\documentclass[11pt]{article}
+
+\usepackage{arxiv}
+\usepackage[numbers]{natbib}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+
+\title{Specializing Sub-Billion-Parameter Language Models for Tool Selection}
+
+\author{
+  Michael Cardei \\
+  University of Virginia \\
+  \texttt{ntr2rm@virginia.edu}
+  \And
+  Valentin Six \\
+  University of Virginia \\
+  \texttt{jes8ft@virginia.edu}
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Motivation}
+
+Modern language-model agents increasingly rely on external tools such as search engines, databases, calendars, messaging systems, and software APIs. A fundamental component of these systems is \emph{tool selection}: given a user request and a set of available functions, the model must determine which function should be invoked and generate the appropriate arguments.
+
+These agent systems commonly rely on relatively large general-purpose language models for these decisions. However, tool selection is substantially narrower and more structured than general language generation. Using a large model for every tool-routing decision may therefore introduce unnecessary inference latency, memory consumption, and serving cost.
+
+This project investigates whether a much smaller model can be specialized for this task through targeted post-training. Specifically, we ask:
+
+\begin{quote}
+\textbf{Can a sub-billion-parameter language model be specialized to perform tool selection competitively with substantially larger general-purpose models?}
+\end{quote}
+
+The broader objective is to study whether small specialist models can serve as efficient components within larger agent architectures, allowing expensive general-purpose models to be reserved for tasks requiring broader reasoning capabilities.
+
+\section{Task and Benchmark}
+
+We focus on the \textbf{Multiple Function} setting of the Berkeley Function Calling Leaderboard (BFCL)~\citep{bfcl}. In this task, the model receives a natural-language request together with multiple candidate function definitions and must select the appropriate function and generate its arguments.
+
+For example, the model may receive:
+
+\begin{verbatim}
+get_weather(city, date), 
+book_flight(origin, destination, date), 
+find_hotel(city, check_in, check_out)
+\end{verbatim}
+
+and the user request:
+
+\begin{verbatim}
+What will the weather be in Boston tomorrow?
+\end{verbatim}
+
+with the desired output:
+
+\begin{verbatim}
+get_weather(city="Boston", date="tomorrow")
+\end{verbatim}
+
+Success therefore requires both correct function selection and structured argument generation.
+
+Our primary evaluation will use two BFCL subsets:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{BFCL Multiple Function}, which provides controlled multiple-function selection examples.
+    \item \textbf{BFCL Live Multiple}, which contains a larger collection of more realistic, user-contributed examples.
+\end{itemize}
+
+All BFCL examples used for final evaluation will remain strictly held out from post-training. This allows us to measure whether the model learns a general tool-selection capability rather than memorizing benchmark instances.
+
+\section{Model and Post-Training}
+
+Our primary model will be \textbf{Qwen3.5-0.8B}. Its sub-billion-parameter scale makes it inexpensive to train and serve while retaining sufficient pretrained language understanding to interpret natural-language requests and function descriptions.
+
+We will compare:
+
+\begin{enumerate}[leftmargin=*]
+    \item the original Qwen3.5-0.8B model,
+    \item Qwen3.5-0.8B after task-specific post-training, and
+    \item selected larger general-purpose models as reference baselines.
+\end{enumerate}
+
+Post-training will initially use supervised fine-tuning (SFT) with Low-Rank Adaptation (LoRA)~\citep{lora}. Each training example will contain a user request, several candidate function definitions, and the correct structured function invocation. The model will therefore directly learn to map
+
+\[
+(\text{user request}, \text{candidate tools})
+\rightarrow
+(\text{selected tool}, \text{arguments}).
+\]
+
+We will prioritize a simple and reproducible SFT pipeline before considering more complex methods. If time permits, full fine-tuning or reinforcement-learning-based extensions may also be explored.
+
+\section{Training Data Construction}
+
+Because BFCL will be reserved for evaluation, we will construct an independent training dataset using publicly available function-calling data where appropriate and synthetically generated examples from a stronger teacher model.
+
+Each example will contain:
+
+\begin{enumerate}[leftmargin=*]
+    \item a natural-language user request,
+    \item two to four candidate functions,
+    \item the correct target function, and
+    \item the corresponding argument values.
+\end{enumerate}
+
+Synthetic data will span multiple domains, such as travel, weather, scheduling, messaging, search, file management, and e-commerce. We will vary function names, descriptions, argument types, user-request phrasing, and tool-set composition. A particular emphasis will be placed on \emph{hard negatives}. Instead of always pairing unrelated tools, we will generate candidate sets containing semantically similar functions. For example:
+
+\begin{verbatim}
+search_flights(...), book_flight(...), cancel_flight(...), get_flight_status(...)
+\end{verbatim}
+
+These examples require the model to understand the distinction between related capabilities rather than relying on superficial keywords.
+
+Generated data will be automatically checked for schema validity, required arguments, parseability, and duplicate examples. Ambiguous or malformed examples will be removed. We will also study data efficiency by training with progressively larger datasets, for example approximately 1K, 5K, and 20K examples.
+
+\section{Evaluation}
+
+Our primary metric will be BFCL function-calling accuracy on the held-out Multiple Function and Live Multiple subsets.
+
+In addition to overall accuracy, we will analyze several error categories, such as: incorrect function selection, correct function with incorrect arguments, missing or hallucinated arguments, malformed structured outputs...
+
+Because the main motivation for specialization is efficiency, we will additionally measure inference latency, throughput, peak GPU memory usage and approximate inference cost.
+
+The main comparison will therefore consider both task quality and computational efficiency:
+
+\begin{table}[h]
+\centering
+\small
+\caption{Planned evaluation.}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{BFCL Acc.} & \textbf{Latency} & \textbf{Throughput} & \textbf{Memory} \\
+\midrule
+Qwen3.5-0.8B Base & -- & -- & -- & -- \\
+Qwen3.5-0.8B Specialized & -- & -- & -- & -- \\
+Larger General Model & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We will also examine how training-set size affects performance and, if time permits, compare random distractor tools against deliberately difficult semantically similar distractors.
+
+\section{Expected Outcomes and Extensions}
+
+Our primary hypothesis is that targeted post-training will substantially improve the BFCL performance of Qwen3.5-0.8B relative to its pretrained baseline. We do not necessarily expect the specialized model to outperform the strongest frontier models. Instead, the key question is how much of the performance gap can be closed while retaining the significant efficiency advantages of a sub-billion-parameter model.
+
+A successful outcome would demonstrate that a small specialized model can approach the tool-selection accuracy of substantially larger models while requiring considerably less memory and inference computation.
+
+If the primary experiments are completed successfully, natural extensions include evaluating transfer to related BFCL categories, adding cases where no available function should be selected, and extending the model toward parallel tool calling. A further systems-level extension would integrate the specialized model into a larger agent as a lightweight tool-routing component.
+
+
+\begin{thebibliography}{9}
+
+\bibitem[Patil et al.(2025)]{bfcl}
+Shishir G. Patil, Huanzhi Mao, Fanjia Yan, Charlie Cheng-Jie Ji,
+Vishnu Suresh, Ion Stoica, and Joseph E. Gonzalez.
+\newblock The Berkeley Function Calling Leaderboard (BFCL):
+From Tool Use to Agentic Evaluation of Large Language Models.
+\newblock In \emph{Proceedings of the International Conference on Machine Learning},
+2025.
+
+\bibitem[Hu et al.(2022)]{lora}
+Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu,
+Yuanzhi Li, Shean Wang, Lu Wang, and Weizhu Chen.
+\newblock LoRA: Low-Rank Adaptation of Large Language Models.
+\newblock In \emph{International Conference on Learning Representations}, 2022.
+
+\end{thebibliography}
+
+\end{document}

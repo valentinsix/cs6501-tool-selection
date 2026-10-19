@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+data/bfcl/
+data/gen/*/examples_raw.jsonl
+data/gen/smoke*/
+checkpoints/
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+.DS_Store

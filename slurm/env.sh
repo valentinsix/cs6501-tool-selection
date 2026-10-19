@@ -1,0 +1,10 @@
+# Sourced by every job: conda env + caches. Never request a specific GPU type (group policy).
+module load miniforge/24.11.3-py3.12 >/dev/null 2>&1
+source activate "$HOME/envs/toolsel" 2>/dev/null || conda activate "$HOME/envs/toolsel"
+export HF_HOME=/scratch/jes8ft/hf_cache
+export TOKENIZERS_PARALLELISM=false
+export PYTHONUNBUFFERED=1
+cd "${SLURM_SUBMIT_DIR:-$HOME/cs6501}"
+mkdir -p logs
+echo "host=$(hostname) job=${SLURM_JOB_ID:-none} commit=$(git rev-parse --short HEAD 2>/dev/null)"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
