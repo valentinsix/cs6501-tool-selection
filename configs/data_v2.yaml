@@ -25,13 +25,15 @@ teachers:
   api:
     kind: openrouter
     model: qwen/qwen3-235b-a22b-2507
-    max_cost_usd: 4.0           # expected ~$1.5-2 (v1: $1.13 for 220 families + 9K solves)
+    max_cost_usd: 4.0           # expected ~$1.8: tools $0.16 (done) + ~$0.1 per 1K solves
     concurrency: 32
 stage_teacher: {tools: api, examples: local, verify: api}
 
 families_per_service: 2
-n_examples: 14000
-kind_mix: {single: 0.6, parallel: 0.2, none: 0.2}
+n_examples: 16000
+# smoke (300): kept single 65%, parallel 24% (generator states too few of the values), none 92%
+# -> expected ~5.7K single, ~1.1K parallel, ~2.2K none
+kind_mix: {single: 0.55, parallel: 0.3, none: 0.15}
 value_style_mix: {verbatim: 0.3, normalize: 0.7}   # single calls only
 parallel_same_frac: 0.5         # same function N times vs different functions
 none_flavor_mix: {related: 0.6, unrelated: 0.2, chat: 0.2}
