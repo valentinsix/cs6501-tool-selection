@@ -9,10 +9,11 @@ scored by bfcl_eval's ast_checker (pip package bfcl-eval==2026.3.23, data identi
 copy in data/bfcl). End-to-end accuracy = the official BFCL AST accuracy.
 
 Extra metrics on top of the official one:
-  tool  — exactly one call and its name equals the ground-truth function (tool selection)
+  tool  — called functions == ground-truth functions as a multiset (tool selection)
   args  — official checker passes, among examples whose tool is correct (argument correctness)
   error — no_call | malformed | multiple_calls | wrong_tool | hallucinated_tool | missing_args | extra_args
-          | wrong_type | wrong_values  (first failure, in that order)
+          | wrong_type | wrong_values  (first failure, in that order); wrong_call_count for
+          parallel; called_tool for irrelevance
 """
 
 from __future__ import annotations
@@ -38,10 +39,20 @@ from bfcl_eval.constants.enums import Language  # noqa: E402
 from bfcl_eval.eval_checker.ast_eval.ast_checker import ast_checker  # noqa: E402
 
 CATEGORIES = ["multiple", "live_multiple"]
+# transfer checks (--categories transfer): other single-turn AST categories, plus relevance
+# detection — irrelevance: correct iff the model makes no call; live_relevance: iff it makes one.
+TRANSFER = ["simple_python", "live_simple", "parallel", "parallel_multiple", "live_parallel",
+            "live_parallel_multiple", "irrelevance", "live_irrelevance", "live_relevance"]
+
+
+def is_relevance(cat: str) -> bool:
+    return cat.endswith("relevance")
 
 
 def load_category(bfcl_dir: str, cat: str):
     qs = [json.loads(l) for l in open(f"{bfcl_dir}/BFCL_v4_{cat}.json")]
+    if is_relevance(cat):
+        return [(q, None) for q in qs]
     ans = {a["id"]: a["ground_truth"]
            for a in map(json.loads, open(f"{bfcl_dir}/possible_answer/BFCL_v4_{cat}.json"))}
     return [(q, ans[q["id"]]) for q in qs]
@@ -68,19 +79,26 @@ def score(text: str, q: dict, gt: list, cat: str) -> dict:
     try:
         decoded = to_bfcl(parse_tool_calls(text, q["function"]))
     except (ParseError, ValueError, SyntaxError):
+        decoded = None
         err = "malformed" if "<tool_call>" in text else "no_call"  # no_call = answered in prose
+    if is_relevance(cat):  # same rule as BFCL: a call = anything that decodes to >= 1 call
+        called = bool(decoded)
+        ok = called if cat == "live_relevance" else not called
+        return {"valid": int(ok), "parsed": int(called), "tool": int(ok),
+                "error": None if ok else ("called_tool" if called else "no_call")}
+    if decoded is None:
         return {"valid": 0, "parsed": 0, "tool": 0, "error": err}
-    gold_name = next(iter(gt[0]))
+    gold_names = sorted(next(iter(g)) for g in gt)
     names = [next(iter(d)) for d in decoded]
-    tool_ok = int(len(names) == 1 and names[0] == gold_name)
+    tool_ok = int(sorted(names) == gold_names)
     res = ast_checker(q["function"], decoded, gt, Language.PYTHON, cat, "local")
     out = {"valid": int(res["valid"]), "parsed": 1, "tool": tool_ok, "error": None}
     if not res["valid"]:
-        if len(names) != 1:
-            out["error"] = "multiple_calls"
+        if len(names) != len(gold_names):
+            out["error"] = "multiple_calls" if len(gold_names) == 1 else "wrong_call_count"
         elif not tool_ok:
             known = {f["name"] for f in q["function"]}
-            out["error"] = "wrong_tool" if names[0] in known else "hallucinated_tool"
+            out["error"] = ("wrong_tool" if set(names) <= known else "hallucinated_tool")
         else:
             out["error"] = classify(res.get("error_type", ""))
         out["checker_error"] = res.get("error_type")
@@ -105,7 +123,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--out")
-    ap.add_argument("--categories", nargs="+", default=CATEGORIES)
+    ap.add_argument("--categories", nargs="+", default=CATEGORIES,
+                    help="BFCL categories, or 'transfer' for all transfer checks")
     ap.add_argument("--bfcl-dir", default="data/bfcl")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--max-model-len", type=int, default=16384)
@@ -113,6 +132,9 @@ def main():
     ap.add_argument("--quantization")
     ap.add_argument("--max-num-seqs", type=int, default=256)
     args = ap.parse_args()
+
+    if args.categories == ["transfer"]:
+        args.categories = TRANSFER
 
     from vllm import LLM, SamplingParams
     llm = LLM(model=args.model, max_model_len=args.max_model_len, seed=0,

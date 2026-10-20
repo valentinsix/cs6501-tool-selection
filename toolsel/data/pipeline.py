@@ -220,9 +220,15 @@ Return JSON with "arguments" first, then "query"."""
 def _sample_toolset(cfg, rng, fam, families_by_domain, all_families):
     target = rng.choice(fam["functions"])
     n_tools = rng.choices(list(cfg["n_tools_weights"]), weights=list(cfg["n_tools_weights"].values()))[0]
-    n_tools = int(n_tools)
     mode = rng.choices(list(cfg["distractor_mix"]), weights=list(cfg["distractor_mix"].values()))[0]
-    siblings = [f for f in fam["functions"] if f is not target]
+    tools = pick_toolset(rng, fam, target, int(n_tools), mode, families_by_domain, all_families)
+    return target, tools, mode
+
+
+def pick_toolset(rng, fam, target, n_tools, mode, families_by_domain, all_families):
+    """target + (n_tools - 1) distractors: hard = same family (siblings), random = other domains,
+    mixed = at least one of each (when n_d >= 2)."""
+    siblings = [f for f in fam["functions"] if f["name"] != target["name"]]
     others = [f for g in all_families if g["domain"] != fam["domain"] for f in g["functions"]]
     n_d = n_tools - 1
     if mode == "hard":
@@ -240,7 +246,7 @@ def _sample_toolset(cfg, rng, fam, families_by_domain, all_families):
         distractors += rng.sample(others, n_d - len(distractors))
     tools = [target] + distractors
     rng.shuffle(tools)
-    return target, tools, mode
+    return tools
 
 
 def stage_examples(cfg, rng: random.Random, teacher, families, n_examples: int):
