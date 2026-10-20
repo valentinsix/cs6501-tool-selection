@@ -125,7 +125,7 @@ def stage_tools(cfg, rng: random.Random, teacher):
     log(f"tools: generating {len(jobs)} families")
     outs = teacher.generate_json(prompts, FAMILY_JS, temperature=1.0, max_tokens=3072,
                                  seed=cfg["seed"])
-    families, seen_names, stats = [], set(), Counter()
+    families, seen_names, stats, rejects = [], set(), Counter(), []
     for j, out in zip(jobs, outs):
         if out is None:
             stats["family_unparseable"] += 1
@@ -137,11 +137,14 @@ def stage_tools(cfg, rng: random.Random, teacher):
             n_params = len(fn["parameters"].get("properties", {}))
             try:
                 validate_tool(fn, strict=True)
-            except SchemaError:
+            except SchemaError as e:
                 stats["function_invalid"] += 1
+                rejects.append({"reason": f"invalid: {e}", "function": fn})
                 continue
             if not 1 <= n_params <= 6 or fn["name"] in seen_names:
                 stats["function_rejected"] += 1
+                rejects.append({"reason": "n_params" if fn["name"] not in seen_names else "duplicate_name",
+                                "function": fn})
                 continue
             seen_names.add(fn["name"])
             funcs.append(fn)
@@ -153,7 +156,7 @@ def stage_tools(cfg, rng: random.Random, teacher):
                          "service": j["service"], "product": out["service"],
                          "naming_style": j["naming_style"], "functions": funcs})
     log(f"tools: kept {len(families)} families; {dict(stats)}")
-    return families, dict(stats)
+    return families, dict(stats), rejects
 
 
 # ------------------------------------------------------------------ stage: examples
@@ -313,11 +316,12 @@ def static_check(ex) -> str | None:
 
 def stage_verify(cfg, teacher, rows):
     stats = Counter()
-    survivors = []
+    survivors, rejects = [], []
     for ex in rows:
         reason = static_check(ex)
         if reason:
             stats[f"drop_{reason}"] += 1
+            rejects.append({**ex, "reject_reason": reason})
         else:
             survivors.append(ex)
     log(f"verify: {len(survivors)}/{len(rows)} pass static checks; blind-solving")
@@ -326,18 +330,21 @@ def stage_verify(cfg, teacher, rows):
     kept = []
     for ex, pred in zip(survivors, preds):
         if not pred:
-            stats["drop_solver_unparseable"] += 1
+            reason = "solver_no_call"
         elif len(pred) != 1:
-            stats["drop_solver_multi_call"] += 1
+            reason = "solver_multi_call"
         elif pred[0]["name"] != ex["target"]["name"]:
-            stats["drop_solver_wrong_function"] += 1
+            reason = "solver_wrong_function"
         elif not calls_match(pred[0], ex["target"]):
-            stats["drop_solver_wrong_arguments"] += 1
+            reason = "solver_wrong_arguments"
         else:
             kept.append(ex)
+            continue
+        stats[f"drop_{reason}"] += 1
+        rejects.append({**ex, "reject_reason": reason, "solver": pred})
     stats["kept"] = len(kept)
     log(f"verify: kept {len(kept)}/{len(rows)}; {dict(stats)}")
-    return kept, dict(stats)
+    return kept, dict(stats), rejects
 
 
 # ------------------------------------------------------------------ stage: build
@@ -465,16 +472,18 @@ def main():
         rng = random.Random(f"{cfg['seed']}-{stage}")
         t0 = time.time()
         if stage == "tools":
-            families, st = stage_tools(cfg, rng, get_teacher("tools"))
+            families, st, rejects = stage_tools(cfg, rng, get_teacher("tools"))
             write_jsonl(files["tools"], families)
+            write_jsonl(out / "rejects_tools.jsonl", rejects)
         elif stage == "examples":
             rows = stage_examples(cfg, rng, get_teacher("examples"), read_jsonl(files["tools"]),
                                   cfg["n_examples"])
             write_jsonl(files["examples"], rows)
             st = {"generated": len(rows)}
         elif stage == "verify":
-            kept, st = stage_verify(cfg, get_teacher("verify"), read_jsonl(files["examples"]))
+            kept, st, rejects = stage_verify(cfg, get_teacher("verify"), read_jsonl(files["examples"]))
             write_jsonl(files["verify"], kept)
+            write_jsonl(out / "rejects_verify.jsonl", rejects)
         else:
             train, val, st = stage_build(cfg, rng, read_jsonl(files["verify"]))
             write_jsonl(out / "val.jsonl", val)

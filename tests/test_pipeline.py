@@ -72,8 +72,8 @@ def test_examples_verify_build():
                 res.append([{"name": other, "arguments": gold["arguments"]}])
         return res
     teacher.solve = solve
-    kept, st = P.stage_verify(CFG, teacher, rows)
-    assert len(kept) == 100 and st["drop_solver_wrong_function"] == 100
+    kept, st, rejects = P.stage_verify(CFG, teacher, rows)
+    assert len(kept) == 100 and st["drop_solver_wrong_function"] == 100 and len(rejects) == 100
 
     if not Path(CFG["bfcl_dir"], "BFCL_v4_multiple.json").exists():
         pytest.skip("no BFCL data")
