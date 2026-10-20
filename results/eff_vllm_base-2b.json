@@ -1,0 +1,16 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "mode": "vllm",
+  "quantization": null,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb",
+  "latency_n": 100,
+  "latency_p50_s": 0.5957,
+  "latency_p90_s": 1.0023,
+  "latency_mean_s": 0.6844,
+  "prompt_tokens_mean": 1089.1,
+  "output_tokens_mean": 58.1,
+  "throughput_n": 1053,
+  "throughput_seconds": 51.06,
+  "requests_per_s": 20.62,
+  "output_tokens_per_s": 1240.7
+}

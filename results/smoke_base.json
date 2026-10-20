@@ -1,0 +1,241 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "data": "data/gen/smoke_api/val.jsonl",
+  "overall": {
+    "n": 15,
+    "parsed": 0.9333,
+    "tool": 0.9333,
+    "exact": 0.5333,
+    "errors": {
+      "extra_args": 6,
+      "malformed": 1
+    }
+  },
+  "by_distractor_type": {
+    "hard": {
+      "n": 7,
+      "parsed": 0.8571,
+      "tool": 0.8571,
+      "exact": 0.4286,
+      "errors": {
+        "malformed": 1,
+        "extra_args": 3
+      }
+    },
+    "mixed": {
+      "n": 5,
+      "parsed": 1.0,
+      "tool": 1.0,
+      "exact": 0.6,
+      "errors": {
+        "extra_args": 2
+      }
+    },
+    "random": {
+      "n": 3,
+      "parsed": 1.0,
+      "tool": 1.0,
+      "exact": 0.6667,
+      "errors": {
+        "extra_args": 1
+      }
+    }
+  },
+  "by_n_tools": {
+    "2": {
+      "n": 6,
+      "parsed": 1.0,
+      "tool": 1.0,
+      "exact": 0.5,
+      "errors": {
+        "extra_args": 3
+      }
+    },
+    "3": {
+      "n": 5,
+      "parsed": 1.0,
+      "tool": 1.0,
+      "exact": 0.8,
+      "errors": {
+        "extra_args": 1
+      }
+    },
+    "4": {
+      "n": 4,
+      "parsed": 0.75,
+      "tool": 0.75,
+      "exact": 0.25,
+      "errors": {
+        "malformed": 1,
+        "extra_args": 2
+      }
+    }
+  },
+  "predictions": [
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 0,
+      "exact": 0,
+      "error": "extra_args",
+      "id": "syn-000025",
+      "distractor_type": "random",
+      "n_tools": 2,
+      "output": "<tool_call>\n<function=taxwise.estimates.list>\n<parameter=client_id>\nCLI-99283\n</parameter>\n<parameter=limit>\n10\n</parameter>\n<parameter=year>\n2023\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 0,
+      "tool": 0,
+      "args": 0,
+      "exact": 0,
+      "error": "malformed",
+      "id": "syn-000043",
+      "distractor_type": "hard",
+      "n_tools": 4,
+      "output": "I can help you review the most recent tax estimate for your client account A1B2C3D4E5F6.\n\nTo proceed, I'll need your client ID. Could you please provide that?"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000049",
+      "distractor_type": "random",
+      "n_tools": 2,
+      "output": "<tool_call>\n<function=MarineWeather_1_CheckMarineAdvisory>\n<parameter=locationId>\nPT102\n</parameter>\n<parameter=advisoryType>\nfog\n</parameter>\n<parameter=includeHistorical>\nFalse\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000061",
+      "distractor_type": "hard",
+      "n_tools": 2,
+      "output": "<tool_call>\n<function=taxwise.estimates.get>\n<parameter=client_id>\nUS-7B3F9X2\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 0,
+      "exact": 0,
+      "error": "extra_args",
+      "id": "syn-000065",
+      "distractor_type": "hard",
+      "n_tools": 4,
+      "output": "<tool_call>\n<function=MarineWeather_1_GetCurrentConditions>\n<parameter=locationId>\nWB076\n</parameter>\n<parameter=includeWaveHeight>\nTrue\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000077",
+      "distractor_type": "mixed",
+      "n_tools": 3,
+      "output": "<tool_call>\n<function=taxwise.profiles.create>\n<parameter=client_id>\nA1B2C3D4E5\n</parameter>\n<parameter=filing_status>\nsingle\n</parameter>\n<parameter=is_self_employed>\nTrue\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000092",
+      "distractor_type": "mixed",
+      "n_tools": 3,
+      "output": "<tool_call>\n<function=listUserBookings>\n<parameter=userId>\nUSR-12345\n</parameter>\n<parameter=status>\nconfirmed\n</parameter>\n<parameter=fromDate>\n2023-12-01\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000111",
+      "distractor_type": "random",
+      "n_tools": 3,
+      "output": "<tool_call>\n<function=records.check_status>\n<parameter=request_id>\nREQ-2023081542\n</parameter>\n<parameter=request_type>\ncertification\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000174",
+      "distractor_type": "hard",
+      "n_tools": 4,
+      "output": "<tool_call>\n<function=taxwise.estimates.get>\n<parameter=client_id>\nA8F3K9M2\n</parameter>\n<parameter=estimate_id>\nEST-2024-04-15-v3\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000178",
+      "distractor_type": "hard",
+      "n_tools": 2,
+      "output": "<tool_call>\n<function=getSlotDetails>\n<parameter=slotId>\nSLT-20241115-A3\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 0,
+      "exact": 0,
+      "error": "extra_args",
+      "id": "syn-000185",
+      "distractor_type": "hard",
+      "n_tools": 2,
+      "output": "<tool_call>\n<function=search_monitoring_stations>\n<parameter=latitude>\n34.0522\n</parameter>\n<parameter=longitude>\n-118.2437\n</parameter>\n<parameter=radius_km>\n15\n</parameter>\n<parameter=station_type>\nurban\n</parameter>\n<parameter=is_active>\nFalse\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 1,
+      "exact": 1,
+      "error": null,
+      "id": "syn-000187",
+      "distractor_type": "mixed",
+      "n_tools": 3,
+      "output": "<tool_call>\n<function=get_alert_details>\n<parameter=alert_id>\nALERT-20240615-9032\n</parameter>\n<parameter=include_impact_assessment>\nTrue\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 0,
+      "exact": 0,
+      "error": "extra_args",
+      "id": "syn-000249",
+      "distractor_type": "mixed",
+      "n_tools": 3,
+      "output": "<tool_call>\n<function=list_countries_by_continent>\n<parameter=continent>\nAsia\n</parameter>\n<parameter=sort_by>\npopulation\n</parameter>\n<parameter=limit>\n100\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 0,
+      "exact": 0,
+      "error": "extra_args",
+      "id": "syn-000264",
+      "distractor_type": "hard",
+      "n_tools": 4,
+      "output": "<tool_call>\n<function=MarineWeather_1_CheckMarineAdvisory>\n<parameter=locationId>\nPT102\n</parameter>\n<parameter=advisoryType>\nall\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+      "parsed": 1,
+      "tool": 1,
+      "args": 0,
+      "exact": 0,
+      "error": "extra_args",
+      "id": "syn-000274",
+      "distractor_type": "mixed",
+      "n_tools": 2,
+      "output": "<tool_call>\n<function=MarineWeather_1_CheckMarineAdvisory>\n<parameter=locationId>\nPT102\n</parameter>\n<parameter=advisoryType>\nall\n</parameter>\n<parameter=includeHistorical>\nFalse\n</parameter>\n</function>\n</tool_call>"
+    }
+  ]
+}

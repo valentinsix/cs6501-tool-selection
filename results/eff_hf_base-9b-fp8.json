@@ -1,0 +1,10 @@
+{
+  "model": "Qwen/Qwen3.5-9B",
+  "mode": "hf",
+  "quantization": null,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb",
+  "weights_gb": 17.53,
+  "peak_gb": 19.02,
+  "params_b": 9.41,
+  "mem_n": 20
+}
