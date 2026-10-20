@@ -1,0 +1,228 @@
+<title>ToolSel 0.8B Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: two tabs. Demo = request + function chips, then four model lanes that answer at measured speed. Results = one bar chart with a metric switch. */
+:root {
+  --bg: #f4f6f8; --panel: #ffffff; --ink: #14202b; --muted: #637080; --line: #dce2e8;
+  --accent: #0b6e8a; --accent-soft: #e0f0f5; --good: #1d7a46; --good-soft: #e2f3e8;
+  --bad: #b3261e; --bad-soft: #fbe8e6; --code: #eef2f5;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151b; --panel: #172029; --ink: #e5ecf2; --muted: #93a2b1; --line: #2a3642;
+  --accent: #4fb8d6; --accent-soft: #15323d; --good: #5cc88a; --good-soft: #163325;
+  --bad: #f0857c; --bad-soft: #3a1d1b; --code: #1e2a35; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f151b; --panel: #172029; --ink: #e5ecf2; --muted: #93a2b1; --line: #2a3642;
+  --accent: #4fb8d6; --accent-soft: #15323d; --good: #5cc88a; --good-soft: #163325;
+  --bad: #f0857c; --bad-soft: #3a1d1b; --code: #1e2a35; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--f-body) }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px }
+h1 { font: 700 28px/1.1 var(--f-display); margin: 0 }
+h1 span { color: var(--accent) }
+.seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; flex-wrap: wrap }
+.seg button { font: 600 15px var(--f-body); color: var(--muted); background: none; border: 0; border-radius: 7px; padding: 8px 16px; cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--panel) }
+.seg.big button { font-size: 17px; padding: 9px 22px }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+section { margin-top: 20px }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.chip { font: 500 15px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 7px 14px; cursor: pointer }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent) }
+.chip.ghost { border-style: dashed; color: var(--muted) }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 14px }
+.query { font: 500 24px/1.35 var(--f-body); margin: 0; overflow-wrap: anywhere; text-wrap: pretty }
+.fns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px }
+.fn { font: 13px var(--f-mono); padding: 4px 9px; border-radius: 6px; background: var(--code); color: var(--muted); overflow-wrap: anywhere; max-width: 100% }
+.fn.gold { background: var(--good-soft); color: var(--good); font-weight: 500 }
+.runrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap }
+.run { font: 600 17px var(--f-body); background: var(--accent); color: var(--panel); border: 0; border-radius: 10px; padding: 11px 26px; cursor: pointer }
+.run:disabled { opacity: .55; cursor: default }
+.expect { font: 14px var(--f-mono); color: var(--muted); min-width: 0; overflow-wrap: anywhere }
+.lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px }
+.lane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; border-top: 5px solid var(--line); display: flex; flex-direction: column; gap: 8px; min-height: 190px }
+.lane.ok { border-top-color: var(--good) } .lane.no { border-top-color: var(--bad) }
+.lane h3 { font: 600 19px/1.1 var(--f-display); margin: 0; display: flex; justify-content: space-between; gap: 8px }
+.lane.ours h3 { color: var(--accent) }
+.lane h3 small { font: 500 13px var(--f-body); color: var(--muted) }
+.timer { font: 500 13px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums }
+.verdict { font: 700 16px var(--f-body) }
+.lane.ok .verdict { color: var(--good) } .lane.no .verdict { color: var(--bad) }
+.call { font: 13px/1.5 var(--f-mono); background: var(--code); border-radius: 6px; padding: 6px 8px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+.call b { color: var(--accent); font-weight: 500 }
+.prose { font-size: 14px; color: var(--muted); font-style: italic; margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere }
+.wait { color: var(--muted); font-size: 14px }
+.dots::after { content: "…"; animation: blink 1s steps(2) infinite }
+@keyframes blink { 50% { opacity: .2 } }
+@media (prefers-reduced-motion: reduce) { .dots::after { animation: none } .bar i { transition: none !important } }
+/* results */
+.metric-title { font: 600 22px/1.2 var(--f-display); margin: 0 }
+.metric-sub { color: var(--muted); margin: 2px 0 16px }
+.bars { display: grid; gap: 10px }
+.bar { display: grid; grid-template-columns: 130px minmax(0, 1fr) 72px; align-items: center; gap: 12px }
+.bar .who { font: 600 16px var(--f-display); text-align: right }
+.bar.ours .who { color: var(--accent) }
+.bar .track { height: 30px; background: var(--code); border-radius: 6px; overflow: hidden }
+.bar i { display: block; height: 100%; width: 0; background: var(--muted); border-radius: 6px; transition: width .6s cubic-bezier(.2,.7,.2,1) }
+.bar.ours i { background: var(--accent) }
+.bar .v { font: 600 18px var(--f-display); font-variant-numeric: tabular-nums }
+.foot { color: var(--muted); font-size: 13px; margin: 14px 0 0 }
+@media (max-width: 860px) {
+  .lanes { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .query { font-size: 20px }
+  .bar { grid-template-columns: 90px minmax(0, 1fr) 60px }
+}
+@media (max-width: 480px) { .lanes { grid-template-columns: minmax(0, 1fr) } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Tool calling with a <span>0.8B</span> model</h1>
+    <div class="seg big" id="tabs">
+      <button data-v="demo" aria-pressed="true">Demo</button>
+      <button data-v="results" aria-pressed="false">Results</button>
+    </div>
+  </header>
+
+  <section id="demo">
+    <div class="picks" id="picks"></div>
+    <div class="card">
+      <p class="query" id="query"></p>
+      <div class="fns" id="fns"></div>
+      <div class="runrow">
+        <button class="run" id="run">Run models</button>
+        <span class="expect" id="expect"></span>
+      </div>
+    </div>
+    <div class="lanes" id="lanes"></div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="seg" id="metrics"></div>
+    <div class="card">
+      <p class="metric-title" id="mt"></p>
+      <p class="metric-sub" id="ms"></p>
+      <div class="bars" id="bars"></div>
+      <p class="foot" id="mf"></p>
+    </div>
+  </section>
+</div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent), S = D.summary;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const LANES = [
+  {id: "base-0.8b", name: "0.8B base", size: "untrained"},
+  {id: "v1-r16-e3", name: "Ours v1", size: "0.8B", ours: true},
+  {id: "v12-r16-e2", name: "Ours v2", size: "0.8B", ours: true},
+  {id: "base-9b-fp8", name: "9B base", size: "11× larger"},
+];
+const PICKS = ["Text vs. call", "Look-alike tools", "Two calls", "No tool fits", "Still hard"];
+const ERR = {no_call: "Answered in text", malformed: "Broken output", wrong_tool: "Wrong tool",
+  hallucinated_tool: "Invented a tool", wrong_values: "Wrong value", missing_args: "Missing argument",
+  extra_args: "Extra argument", wrong_type: "Wrong type", multiple_calls: "Too many calls",
+  wrong_call_count: "Wrong number of calls", called_tool: "Called a tool anyway"};
+const byId = Object.fromEntries(D.rows.map(r => [r.id, r]));
+let cur = D.featured[0], timers = [];
+
+const val = v => typeof v === "string" ? `"${esc(v)}"` : esc(JSON.stringify(v));
+const calls = cs => `<pre class="call">${cs.map(([n, a]) => `<b>${esc(n)}</b>(${Object.entries(a)
+  .filter(([, v]) => v !== null && v !== "").map(([k, v]) => `${esc(k)}=${val(v)}`).join(", ")})`).join("\n")}</pre>`;
+
+function pickBar() {
+  $("picks").innerHTML = D.featured.map((id, i) =>
+    `<button class="chip" data-id="${id}" aria-pressed="${id === cur}">${PICKS[i]}</button>`).join("") +
+    `<button class="chip ghost" id="rand" aria-pressed="${!D.featured.includes(cur)}">Random question</button>`;
+}
+function show(id) {
+  timers.forEach(clearTimeout); timers = []; cur = id; pickBar();
+  const r = byId[id], gold = new Set(r.gold.map(g => g[0])), none = r.cat.includes("irrelevance");
+  $("query").textContent = r.q;
+  $("fns").innerHTML = r.tools.map(t => `<span class="fn${gold.has(t) ? " gold" : ""}">${esc(t)}</span>`).join("");
+  $("expect").innerHTML = none ? "Expected: no call" : `Expected: ${r.gold.length} call${r.gold.length > 1 ? "s" : ""} to <span style="color:var(--good)">${esc([...gold].join(", "))}</span>`;
+  $("run").disabled = false;
+  $("lanes").innerHTML = LANES.map(m => `<div class="lane${m.ours ? " ours" : ""}" id="l-${m.id}">
+    <h3>${m.name}<small>${m.size}</small></h3><div class="wait">Waiting</div></div>`).join("");
+}
+function run() {
+  const r = byId[cur]; $("run").disabled = true; timers.forEach(clearTimeout); timers = [];
+  const t0 = performance.now();
+  for (const m of LANES) {
+    const el = $(`l-${m.id}`), a = r.ans[m.id], ms = S[m.id].p50 * 1000;
+    el.className = `lane${m.ours ? " ours" : ""}`;
+    el.innerHTML = `<h3>${m.name}<small>${m.size}</small></h3><div class="wait dots">Thinking</div><div class="timer">0.00 s</div>`;
+    const tick = () => { const t = performance.now() - t0; if (t < ms) { el.querySelector(".timer").textContent = (t / 1000).toFixed(2) + " s"; timers.push(setTimeout(tick, 30)) } };
+    tick();
+    timers.push(setTimeout(() => {
+      el.className = `lane ${a.ok ? "ok" : "no"}${m.ours ? " ours" : ""}`;
+      el.innerHTML = `<h3>${m.name}<small>${m.size}</small></h3>
+        <div class="verdict">${a.ok ? "✓ Correct" : "✗ " + (ERR[a.err] || "Wrong")}</div>
+        ${a.calls.length ? calls(a.calls) : `<p class="prose">“${esc(a.text || "")}”</p>`}
+        <div class="timer">${(ms / 1000).toFixed(2)} s</div>`;
+      if (m === LANES[LANES.length - 1]) $("run").disabled = false;
+    }, ms));
+  }
+}
+$("picks").onclick = e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  if (b.id === "rand") { let id; do { id = D.rows[Math.floor(Math.random() * D.rows.length)].id } while (id === cur); show(id) }
+  else show(b.dataset.id);
+};
+$("run").onclick = run;
+
+// results
+const BARS = [
+  {id: "base-0.8b", name: "0.8B base"}, {id: "v1-r16-e3", name: "Ours v1", ours: true},
+  {id: "v12-r16-e2", name: "Ours v2", ours: true}, {id: "base-2b", name: "2B base"},
+  {id: "base-4b", name: "4B base"}, {id: "base-9b-fp8", name: "9B base"}];
+const acc = (m, ...ks) => ks.reduce((s, k) => s + S[m].acc[k], 0) / ks.length;
+const METRICS = [
+  {k: "acc", label: "Accuracy", title: "Picking the right function", sub: "BFCL Multiple + Live Multiple, % correct", f: m => acc(m, "multiple", "live_multiple"), max: 100, unit: "%"},
+  {k: "par", label: "Several calls", title: "Requests that need several calls", sub: "BFCL Parallel + Parallel Multiple, % correct", f: m => acc(m, "parallel", "parallel_multiple"), max: 100, unit: "%"},
+  {k: "irr", label: "No tool fits", title: "Declining when no function fits", sub: "BFCL Irrelevance, % correct", f: m => acc(m, "irrelevance"), max: 100, unit: "%"},
+  {k: "lat", label: "Speed", title: "Time per request", sub: "Median seconds, one request at a time (lower is better)", f: m => S[m].p50, max: 1.6, unit: " s", dp: 2, low: true},
+  {k: "mem", label: "Memory", title: "GPU memory", sub: "Peak GB serving one request (lower is better)", f: m => S[m].gb, max: 20, unit: " GB", low: true},
+];
+let metric = "acc";
+$("metrics").innerHTML = METRICS.map(x => `<button data-k="${x.k}" aria-pressed="${x.k === metric}">${x.label}</button>`).join("");
+$("bars").innerHTML = BARS.map(b => `<div class="bar${b.ours ? " ours" : ""}"><div class="who">${b.name}</div><div class="track"><i id="b-${b.id}"></i></div><div class="v" id="v-${b.id}"></div></div>`).join("");
+function showMetric(k) {
+  metric = k; const x = METRICS.find(m => m.k === k);
+  for (const b of $("metrics").children) b.setAttribute("aria-pressed", b.dataset.k === k);
+  $("mt").textContent = x.title; $("ms").textContent = x.sub;
+  for (const b of BARS) {
+    const v = x.f(b.id);
+    $(`b-${b.id}`).style.width = Math.min(100, 100 * v / x.max) + "%";
+    $(`v-${b.id}`).textContent = v.toFixed(x.dp ?? 1) + x.unit;
+  }
+  $("mf").textContent = x.low ? "Ours v2 is the same size as v1, so it shares v1's speed and memory. The 9B runs in FP8 for speed; its memory is measured in bf16." : "";
+}
+$("metrics").onclick = e => { const b = e.target.closest("button"); if (b) showMetric(b.dataset.k) };
+
+let view = "demo";
+try { view = localStorage.getItem("demoView") || "demo" } catch (e) {}
+function setView(v) {
+  view = v; $("demo").hidden = v !== "demo"; $("results").hidden = v !== "results";
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.v === v);
+  if (v === "results") requestAnimationFrame(() => showMetric(metric));
+  try { localStorage.setItem("demoView", v) } catch (e) {}
+}
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) setView(b.dataset.v) };
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || view !== "demo") return;
+  if (e.key === " " || e.key === "Enter") { if (e.target.tagName !== "BUTTON") { e.preventDefault(); if (!$("run").disabled) run() } }
+  const i = D.featured.indexOf(cur);
+  if (e.key === "ArrowRight") show(D.featured[Math.min(i + 1, D.featured.length - 1)]);
+  if (e.key === "ArrowLeft") show(D.featured[Math.max(i - 1, 0)]);
+});
+show(cur); showMetric(metric); setView(view);
+</script>

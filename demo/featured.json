@@ -1,0 +1,5 @@
+[["Answers in text instead of calling", "multiple_14", "The base 0.8B explains the formula in prose instead of calling the function. After fine-tuning, the 0.8B makes the same call as the 9B."],
+ ["Picks the right tool among look-alikes", "live_multiple_105-43-3", "Ten functions, and the request mentions list_files by name. The base model grabs that look-alike. The user wants help, so the right call is dartfx_help."],
+ ["Several calls in one request", "parallel_10", "Two triangles need two calls. v1 was trained only on single calls, so it stops after one. v2 data added multi-call examples."],
+ ["Knows when no tool fits", "irrelevance_1", "The only function is unrelated. v1 always calls something, so it calls math.sum. Trained on v1 + v2, it declines instead."],
+ ["Where it still fails: value conventions", "live_multiple_27-7-0", "Picking the tool is solved. Most remaining errors are argument values: donating 40 means adding -40. The 9B gets this; our 0.8B does not."]]
