@@ -115,7 +115,7 @@ output tokens). v12 has the same architecture and size. Files: `results/eff_*.js
 
 ## v12-r16-e2 — v1 + v2 data (Phase 2)
 
-v2 data (`configs/data_v2.yaml`, $1.80 API): 205 new tool families (889 functions, no overlap with
+v2 data (`configs/data_v2.yaml`, $1.83 API incl. smoke test): 205 new tool families (889 functions, no overlap with
 v1 tool names); 16,000 generated → 8,855 verified (single 5,276 / parallel 1,392 / none 2,187)
 → 7,635 train / 536 val after BFCL decontamination (all categories) and family hold-out. Kinds:
 *single* with 70% "normalize" values (the description fixes a format, the value must be
