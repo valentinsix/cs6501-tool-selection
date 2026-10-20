@@ -25,8 +25,8 @@
 
 ### Joint Tasks
 
-- [ ] Agree on the evaluation protocol and data format on Day 1.
-- [ ] Integrate the training and evaluation pipelines early.
+- [x] Agree on the evaluation protocol and data format on Day 1. (`docs/FORMAT.md`)
+- [x] Integrate the training and evaluation pipelines early. (`slurm/eval_run.sbatch` chained after training)
 - [ ] Prepare checkpoint slides presenting the methodology, preliminary results, and next steps.
 
 ---
@@ -35,24 +35,24 @@
 
 ### Person A — Training & Data Experiments
 
-- [ ] Expand the synthetic dataset to ~20K examples.
-- [ ] Run data-efficiency experiments (1K, 5K, 20K).
-- [ ] Compare training with random vs. semantically similar distractors.
-- [ ] Improve synthetic data quality and filtering.
-- [ ] Tune LoRA hyperparameters if necessary.
+- [ ] Expand the synthetic dataset to ~20K examples. — partial: v1 + v2 = 12.9K train (v2: parallel, no-tool, normalized values)
+- [ ] Run data-efficiency experiments (1K, 5K, 20K). — partial: 1K / 2.5K / 5.3K done (BFCL flat ~80–81); 20K needs more data
+- [x] Compare training with random vs. semantically similar distractors. (null result, within 0.3 pts)
+- [x] Improve synthetic data quality and filtering. (v2 data, multiset verification, BFCL decontam on all categories)
+- [ ] Tune LoRA hyperparameters if necessary. — partial: epochs (2 ≥ 3); rank / lr not tuned
 - [ ] Run multiple seeds for the main experiments.
 - [ ] Optionally explore full fine-tuning or more advanced post-training methods.
 
 ### Person B — Evaluation & Generalization
 
-- [ ] Evaluate all trained checkpoints on held-out BFCL subsets.
-- [ ] Benchmark selected larger general-purpose models.
-- [ ] Conduct detailed error analysis across models.
-- [ ] Evaluate robustness to semantically similar distractors.
-- [ ] Test generalization to unseen tools and function descriptions.
-- [ ] Measure inference latency, throughput, and peak GPU memory.
-- [ ] Analyze accuracy–efficiency trade-offs.
-- [ ] Optionally evaluate transfer to other BFCL categories.
+- [x] Evaluate all trained checkpoints on held-out BFCL subsets.
+- [x] Benchmark selected larger general-purpose models. (Qwen3.5 2B / 4B / 9B)
+- [ ] Conduct detailed error analysis across models. — partial: error categories per model in `results/`, written up for 0.8B base / v1 / v12
+- [ ] Evaluate robustness to semantically similar distractors. — partial: internal val split by distractor type (hard / mixed / random)
+- [x] Test generalization to unseen tools and function descriptions. (family-held-out val; BFCL tools decontaminated from training)
+- [x] Measure inference latency, throughput, and peak GPU memory.
+- [ ] Analyze accuracy–efficiency trade-offs. — numbers in `docs/RESULTS.md`; plot / write-up pending
+- [x] Optionally evaluate transfer to other BFCL categories.
 
 ### Joint Tasks
 
