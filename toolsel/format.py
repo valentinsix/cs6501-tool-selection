@@ -38,12 +38,15 @@ def build_messages(query: str, system: str | None = None) -> list[dict]:
     return msgs
 
 
-def call_to_message(call: dict) -> dict:
+def call_to_message(call) -> dict:
+    """Assistant turn for one call (dict), several calls (list), or none ([]: use response_message)."""
+    calls = [call] if isinstance(call, dict) else call
     return {
         "role": "assistant",
         "content": "",
         "tool_calls": [
-            {"type": "function", "function": {"name": call["name"], "arguments": call["arguments"]}}
+            {"type": "function", "function": {"name": c["name"], "arguments": c["arguments"]}}
+            for c in calls
         ],
     }
 
@@ -58,12 +61,21 @@ def render_prompt(tokenizer, query: str, tools: list[dict], system: str | None =
     )
 
 
-def render_example(tokenizer, query: str, tools: list[dict], call: dict,
-                   system: str | None = None) -> tuple[str, str]:
-    """(prompt, completion) for SFT; completion ends with <|im_end|>."""
+def render_example(tokenizer, query: str, tools: list[dict], call, system: str | None = None,
+                   response: str | None = None) -> tuple[str, str]:
+    """(prompt, completion) for SFT; completion ends with <|im_end|>.
+
+    call: one call {"name", "arguments"}, a list of calls (parallel), or [] / None together with
+    `response`, a plain-text reply (no suitable tool)."""
     prompt = render_prompt(tokenizer, query, tools, system)
+    if call:
+        answer = call_to_message(call)
+    else:
+        if not response:
+            raise ValueError("an example without calls needs a text response")
+        answer = {"role": "assistant", "content": response}
     full = tokenizer.apply_chat_template(
-        build_messages(query, system) + [call_to_message(call)],
+        build_messages(query, system) + [answer],
         tools=tools,
         tokenize=False,
         enable_thinking=False,

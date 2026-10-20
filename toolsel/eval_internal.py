@@ -1,4 +1,5 @@
-"""Internal validation on our held-out synthetic families (not BFCL; that is Person B's pipeline).
+"""Internal validation on our held-out synthetic families (BFCL: toolsel.eval_bfcl).
+Scores single-call, parallel (multiset of calls) and none (correct = no call) examples.
 
   python -m toolsel.eval_internal --model Qwen/Qwen3.5-0.8B --data data/gen/v1/val.jsonl \
          [--out results.json] [--limit N]
@@ -13,16 +14,29 @@ import argparse
 import json
 from collections import defaultdict
 
-from toolsel.data.pipeline import _norm
+from toolsel.data.pipeline import _norm, calls_match_multi, example_calls
 from toolsel.format import ParseError, parse_tool_calls, render_prompt
 
 
 def score(pred_text: str, ex: dict) -> dict:
-    gold = ex["target"]
+    kind, gold = ex.get("kind", "single"), example_calls(ex)
     try:
         calls = parse_tool_calls(pred_text, ex["tools"])
     except ParseError:
-        return {"parsed": 0, "tool": 0, "args": 0, "exact": 0, "error": "malformed"}
+        calls = None
+    if kind == "none":  # correct = answer in text, no call
+        ok = int(calls is None and "<tool_call>" not in pred_text)
+        return {"parsed": 1, "tool": ok, "args": ok, "exact": ok, "error": None if ok else "called_tool"}
+    if calls is None:
+        err = "malformed" if "<tool_call>" in pred_text else "no_call"
+        return {"parsed": 0, "tool": 0, "args": 0, "exact": 0, "error": err}
+    if kind == "parallel":
+        tool_ok = int(sorted(c["name"] for c in calls) == sorted(g["name"] for g in gold))
+        ok = int(tool_ok and calls_match_multi(calls, gold))
+        err = None if ok else ("wrong_call_count" if len(calls) != len(gold) else
+                               "wrong_tool" if not tool_ok else "wrong_arguments")
+        return {"parsed": 1, "tool": tool_ok, "args": ok, "exact": ok, "error": err}
+    gold = gold[0]
     call = calls[0]
     tool_ok = int(len(calls) == 1 and call["name"] == gold["name"])
     pa, ga = _norm(call["arguments"]), _norm(gold["arguments"])
@@ -55,7 +69,7 @@ def summarize(rows: list[dict]) -> dict:
         out["errors"] = dict(errs)
         return out
     res = {"overall": agg(rows)}
-    for key in ["distractor_type", "n_tools"]:
+    for key in ["kind", "distractor_type", "n_tools"]:
         groups = defaultdict(list)
         for r in rows:
             groups[str(r[key])].append(r)
@@ -84,7 +98,8 @@ def main():
     scored = []
     for r, o in zip(rows, outs):
         s = score(o.outputs[0].text, r)
-        scored.append({**s, "id": r["id"], "distractor_type": r["distractor_type"],
+        scored.append({**s, "id": r["id"], "kind": r.get("kind", "single"),
+                       "distractor_type": r["distractor_type"],
                        "n_tools": r["n_tools"], "output": o.outputs[0].text})
     summary = {"model": args.model, "data": args.data, **summarize(scored)}
     print(json.dumps(summary, indent=2))

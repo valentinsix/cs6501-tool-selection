@@ -89,6 +89,20 @@ def test_roundtrip_through_chat_template(tok):
     assert parse_tool_calls(completion, TOOLS) == [CALL]
 
 
+@tokenizer_available
+def test_parallel_and_text_answers(tok):
+    second = {"name": "flights.book", "arguments": {"flight_id": "UA12"}}
+    prompt, completion = render_example(tok, "search and book", TOOLS, [CALL, second])
+    assert completion.count("<tool_call>") == 2
+    assert parse_tool_calls(completion, TOOLS) == [CALL, second]
+    reply = "I can only search and book flights, so I can't check the weather."
+    prompt2, completion2 = render_example(tok, "weather?", TOOLS, [], response=reply)
+    assert prompt2 == render_prompt(tok, "weather?", TOOLS)
+    assert completion2 == reply + "<|im_end|>"
+    with pytest.raises(ValueError):
+        render_example(tok, "weather?", TOOLS, [])
+
+
 BFCL_DIR = Path(os.environ.get("BFCL_DATA", "data/bfcl"))
 
 

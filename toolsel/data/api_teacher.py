@@ -118,7 +118,8 @@ class OpenRouterTeacher:
         return self._map(one, list(enumerate(zip(prompts, schemas))))
 
     def solve(self, queries, toolsets, thinking=False, max_tokens=1024):
-        """Blind solve with the API's native tool calling (independent of our prompt format)."""
+        """Blind solve with the API's native tool calling (independent of our prompt format).
+        Per query: list of calls ([] = answered without a call), or None if the request failed."""
         def one(args):
             query, tools = args
             api_tools, back = to_openai_tools(tools)
@@ -133,5 +134,5 @@ class OpenRouterTeacher:
                                   "arguments": json.loads(tc.function.arguments or "{}")})
                 except json.JSONDecodeError:
                     return None
-            return calls or None
+            return calls
         return self._map(one, list(zip(queries, toolsets)))

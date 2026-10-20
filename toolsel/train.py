@@ -22,11 +22,14 @@ from peft import LoraConfig, get_peft_model
 from transformers import (AutoModelForImageTextToText, AutoProcessor, AutoTokenizer, Trainer,
                           TrainerCallback, TrainingArguments)
 
+from toolsel.data.pipeline import example_calls
 from toolsel.format import render_example
 
 
 def load_examples(path, limit=None, seed=0):
-    rows = [json.loads(l) for l in open(path) if l.strip()]
+    """path: a jsonl file, a list of them, or a comma-separated string (rows concatenated)."""
+    paths = path.split(",") if isinstance(path, str) else path
+    rows = [json.loads(l) for p in paths for l in open(p) if l.strip()]
     if limit and limit < len(rows):
         rows = random.Random(seed).sample(rows, limit)
     return rows
@@ -36,7 +39,8 @@ class SFTDataset(torch.utils.data.Dataset):
     def __init__(self, rows, tokenizer, max_len):
         self.items, self.n_truncated = [], 0
         for r in rows:
-            prompt, completion = render_example(tokenizer, r["query"], r["tools"], r["target"])
+            prompt, completion = render_example(tokenizer, r["query"], r["tools"], example_calls(r),
+                                                response=r.get("response"))
             p = tokenizer(prompt, add_special_tokens=False)["input_ids"]
             c = tokenizer(completion, add_special_tokens=False)["input_ids"]
             if len(p) + len(c) > max_len:

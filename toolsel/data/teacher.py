@@ -56,7 +56,8 @@ class Teacher:
 
     def solve(self, queries: list[str], toolsets: list[list[dict]], thinking: bool = False,
               max_tokens: int = 1024) -> list[list[dict] | None]:
-        """Answer tool-selection prompts in the exact training/eval format (see toolsel.format)."""
+        """Answer tool-selection prompts in the exact training/eval format (see toolsel.format).
+        Per query: list of calls ([] = plain-text answer), or None if a tool call was malformed."""
         from vllm import SamplingParams
         texts = [render_prompt(self.tokenizer, q, t) for q, t in zip(queries, toolsets)]
         if thinking:  # render_prompt disables thinking; reopen the think block instead
@@ -65,8 +66,9 @@ class Teacher:
         outs = self.llm.generate(texts, sp)
         results = []
         for o, tools in zip(outs, toolsets):
+            text = o.outputs[0].text
             try:
-                results.append(parse_tool_calls(o.outputs[0].text, tools))
+                results.append(parse_tool_calls(text, tools))
             except ParseError:
-                results.append(None)
+                results.append(None if "<tool_call>" in text else [])
         return results

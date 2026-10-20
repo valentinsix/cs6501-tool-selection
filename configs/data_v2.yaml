@@ -1,0 +1,48 @@
+# Synthetic data v2: fixes the v1 failure modes seen on BFCL (docs/RESULTS.md):
+#  - always calls a tool (Irrelevance 69% -> 1%)         -> kind "none": no tool fits, text reply
+#  - one call only (Parallel)                            -> kind "parallel": 2-3 calls in one reply
+#  - Live Multiple value errors ("New York" vs "New York, NY") -> value_style "normalize"
+# New tool families (names disjoint from v1, incl. style variants), so v1 val stays unseen.
+# Train on v1 + v2 together (configs/train_lora_v2.yaml).
+# Run: sbatch slurm/gen_data.sbatch configs/data_v2.yaml
+gen_version: v2
+out_dir: data/gen/v2
+seed: 1
+id_prefix: v2
+family_id_prefix: v2-
+exclude_tools_from: [data/gen/v1/tools.jsonl]
+family_variant_offset: 2        # "variant 3, 4" of each service; v1 products listed as taken
+
+teachers:
+  local:
+    kind: vllm
+    model: Qwen/Qwen3.5-9B
+    max_model_len: 8192
+    gpu_memory_utilization: 0.92
+    vllm_kwargs:
+      quantization: fp8
+      max_num_seqs: 256
+  api:
+    kind: openrouter
+    model: qwen/qwen3-235b-a22b-2507
+    max_cost_usd: 4.0           # expected ~$1.5-2 (v1: $1.13 for 220 families + 9K solves)
+    concurrency: 32
+stage_teacher: {tools: api, examples: local, verify: api}
+
+families_per_service: 2
+n_examples: 14000
+kind_mix: {single: 0.6, parallel: 0.2, none: 0.2}
+value_style_mix: {verbatim: 0.3, normalize: 0.7}   # single calls only
+parallel_same_frac: 0.5         # same function N times vs different functions
+none_flavor_mix: {related: 0.6, unrelated: 0.2, chat: 0.2}
+n_tools_weights: {2: 0.3, 3: 0.35, 4: 0.35}
+distractor_mix: {hard: 0.5, mixed: 0.25, random: 0.25}
+optional_prob: 0.35
+verify_thinking: false
+
+bfcl_dir: data/bfcl
+bfcl_decontam_categories: all   # we now also evaluate simple / parallel / irrelevance
+bfcl_sim_threshold: 0.5
+dedup_threshold: 0.8
+val_family_frac: 0.06
+max_val: 600

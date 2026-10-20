@@ -121,3 +121,62 @@ def test_sanitize_parameters():
     assert "enum" not in out["properties"]["b"] and out["properties"]["c"]["items"]
     assert out["properties"]["d"]["enum"] == ["x", "y"]
     P.validate_tool({"name": "f", "description": "f", "parameters": out})
+
+
+class FakeTeacherV2(FakeTeacher):
+    def generate_json(self, prompts, schemas, **kw):
+        out = []
+        for i, s in enumerate(schemas):
+            props = s["properties"]
+            q = f"request number {i} about Paris"
+            if "response" in props:
+                out.append({"query": q, "response": "Sorry, I can't do that with the tools I have."})
+            elif "calls" in props:
+                calls = {c: {k: (f"City{j}" if k == "city" else j + 1) for k in spec["required"]}
+                         for j, (c, spec) in enumerate(props["calls"]["properties"].items())}
+                out.append({"calls": calls, "query": q})
+            else:
+                keys = props["arguments"]["required"]
+                out.append({"arguments": {k: ("Paris" if k == "city" else 3) for k in keys}, "query": q})
+        return out
+
+
+def test_v2_kinds_examples_and_verify():
+    cfg = {**CFG, "kind_mix": {"single": 1, "parallel": 1, "none": 1},
+           "value_style_mix": {"verbatim": 1, "normalize": 1}}
+    rows = P.stage_examples(cfg, random.Random(0), FakeTeacherV2(), _families(), 300)
+    kinds = {r["kind"] for r in rows}
+    assert kinds == {"single", "parallel", "none"}
+    for r in rows:
+        names = {t["name"] for t in r["tools"]}
+        assert all(c["name"] in names for c in P.example_calls(r))
+        assert P.static_check(r) is None, (P.static_check(r), r)
+        if r["kind"] == "parallel":
+            assert len(r["calls"]) in (2, 3) and len(r["tools"]) > len({c["name"] for c in r["calls"]})
+        if r["kind"] == "none":
+            assert r["calls"] == [] and r["response"]
+    assert {r["value_style"] for r in rows if r["kind"] == "single"} == {"verbatim", "normalize"}
+
+    teacher = FakeTeacherV2()
+    # perfect solver except: it calls a tool on every other "none" example, and reverses parallel order
+    def solve(queries, toolsets, thinking=False):
+        res = []
+        for i, r in enumerate(rows):
+            if r["kind"] == "none":
+                res.append([{"name": r["tools"][0]["name"], "arguments": {}}] if i % 2 else [])
+            else:
+                res.append(list(reversed(P.example_calls(r))))
+        return res
+    teacher.solve = solve
+    kept, st, _ = P.stage_verify(cfg, teacher, rows)
+    n_none = sum(r["kind"] == "none" for r in rows)
+    assert st["drop_solver_called_tool"] == sum(1 for i, r in enumerate(rows) if r["kind"] == "none" and i % 2)
+    assert len(kept) == len(rows) - st["drop_solver_called_tool"] and st["kept:none"] < n_none
+
+
+def test_calls_match_multi():
+    a = {"name": "f", "arguments": {"x": "A"}}
+    b = {"name": "f", "arguments": {"x": "b"}}
+    assert P.calls_match_multi([b, a], [a, b])
+    assert not P.calls_match_multi([a, a], [a, b])
+    assert not P.calls_match_multi([a], [a, b])
