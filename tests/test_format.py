@@ -117,3 +117,14 @@ def test_bfcl_ground_truth_roundtrip(tok):
             n += 1
     print(f"roundtrip ok on {n}; skipped {len(bad_labels)} inconsistent labels: {bad_labels[:10]}")
     assert n > 1000
+
+
+def test_openai_tool_conversion():
+    from toolsel.data.api_teacher import to_openai_tools
+    api, back = to_openai_tools(TOOLS)
+    f = api[0]["function"]
+    assert f["name"] == "flights_search" and back["flights_search"] == "flights.search"
+    assert f["parameters"]["type"] == "object"
+    assert f["parameters"]["properties"]["max_price"]["type"] == "number"
+    assert f["parameters"]["properties"]["filters"]["type"] == "object"
+    assert TOOLS[0]["parameters"]["type"] == "dict"  # original untouched

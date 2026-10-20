@@ -3,12 +3,23 @@ gen_version: v1
 out_dir: data/gen/v1
 seed: 0
 
-teacher: Qwen/Qwen3.5-9B        # open-weight teacher, served with vLLM on a 24GB gpu-mig slice
-teacher_vllm_kwargs:
-  quantization: fp8             # bf16 weights (17.8GB) leave no room for KV cache / CUDA graphs
-  max_num_seqs: 256             # hybrid (Mamba-style) state: ~470 concurrent seqs fit in FP8
-max_model_len: 8192
-gpu_memory_utilization: 0.92
+teachers:
+  local:                        # free: vLLM on a 24GB gpu-mig slice
+    kind: vllm
+    model: Qwen/Qwen3.5-9B
+    max_model_len: 8192
+    gpu_memory_utilization: 0.92
+    vllm_kwargs:
+      quantization: fp8         # bf16 weights (17.8GB) leave no room for KV cache / CUDA graphs
+      max_num_seqs: 256         # hybrid (Mamba-style) state: ~470 concurrent seqs fit in FP8
+  api:                          # paid (OpenRouter credit, ~$10 total for the project)
+    kind: openrouter
+    model: qwen/qwen3-235b-a22b-2507
+    max_cost_usd: 3.0           # hard stop for this config
+    concurrency: 32
+# Stronger model for the small, high-leverage stages (tool schemas, independent blind solve);
+# local model for bulk generation. A different verifier avoids the generator approving its own errors.
+stage_teacher: {tools: api, examples: local, verify: api}
 
 families_per_service: 2         # ~114 services x 2 -> ~230 families of 3-6 related tools
 n_examples: 7000                # raw generations; ~5K expected after verification/filtering

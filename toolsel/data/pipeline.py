@@ -441,16 +441,22 @@ def main():
     stats_path = out / "stage_stats.json"
     all_stats = json.load(open(stats_path)) if stats_path.exists() else {}
 
-    teacher = None
+    teachers = {}
 
-    def get_teacher():
-        nonlocal teacher
-        if teacher is None:
-            from toolsel.data.teacher import Teacher
-            teacher = Teacher(cfg["teacher"], max_model_len=cfg["max_model_len"],
-                              gpu_memory_utilization=cfg["gpu_memory_utilization"], seed=cfg["seed"],
-                              **cfg.get("teacher_vllm_kwargs", {}))
-        return teacher
+    def get_teacher(stage):
+        name = cfg["stage_teacher"][stage]
+        if name not in teachers:
+            spec = cfg["teachers"][name]
+            if spec["kind"] == "openrouter":
+                from toolsel.data.api_teacher import OpenRouterTeacher
+                teachers[name] = OpenRouterTeacher(spec["model"], max_cost_usd=spec["max_cost_usd"],
+                                                   concurrency=spec.get("concurrency", 32))
+            else:
+                from toolsel.data.teacher import Teacher
+                teachers[name] = Teacher(spec["model"], max_model_len=spec["max_model_len"],
+                                         gpu_memory_utilization=spec["gpu_memory_utilization"],
+                                         seed=cfg["seed"], **spec.get("vllm_kwargs", {}))
+        return teachers[name]
 
     for stage in stages:
         if files[stage].exists() and not args.force:
@@ -459,14 +465,15 @@ def main():
         rng = random.Random(f"{cfg['seed']}-{stage}")
         t0 = time.time()
         if stage == "tools":
-            families, st = stage_tools(cfg, rng, get_teacher())
+            families, st = stage_tools(cfg, rng, get_teacher("tools"))
             write_jsonl(files["tools"], families)
         elif stage == "examples":
-            rows = stage_examples(cfg, rng, get_teacher(), read_jsonl(files["tools"]), cfg["n_examples"])
+            rows = stage_examples(cfg, rng, get_teacher("examples"), read_jsonl(files["tools"]),
+                                  cfg["n_examples"])
             write_jsonl(files["examples"], rows)
             st = {"generated": len(rows)}
         elif stage == "verify":
-            kept, st = stage_verify(cfg, get_teacher(), read_jsonl(files["examples"]))
+            kept, st = stage_verify(cfg, get_teacher("verify"), read_jsonl(files["examples"]))
             write_jsonl(files["verify"], kept)
         else:
             train, val, st = stage_build(cfg, rng, read_jsonl(files["verify"]))
@@ -476,6 +483,8 @@ def main():
                         "train": describe(train), "val": describe(val)}
             json.dump(manifest, open(out / "manifest.json", "w"), indent=2)
         st["seconds"] = round(time.time() - t0, 1)
+        if stage in cfg["stage_teacher"] and hasattr(teachers.get(cfg["stage_teacher"][stage]), "stats"):
+            st["api"] = teachers[cfg["stage_teacher"][stage]].stats()  # cumulative for that teacher
         all_stats[stage] = st
         json.dump(all_stats, open(stats_path, "w"), indent=2)
     log("done")
