@@ -5,13 +5,13 @@
 
 ### Person A — Data Generation & Training
 
-- [ ] Set up Qwen3.5-0.8B and LoRA fine-tuning infrastructure.
-- [ ] Define a shared input/output format with Person B.
-- [ ] Implement synthetic data generation using a stronger teacher model.
-- [ ] Generate and validate an initial dataset (~1K–5K examples).
-- [ ] Run a small SFT smoke test (~100–200 examples).
-- [ ] Train the first specialized model using LoRA.
-- [ ] Share the trained checkpoint and training statistics with Person B.
+- [x] Set up Qwen3.5-0.8B and LoRA fine-tuning infrastructure.
+- [x] Define a shared input/output format with Person B.
+- [x] Implement synthetic data generation using a stronger teacher model.
+- [x] Generate and validate an initial dataset (~1K–5K examples).
+- [x] Run a small SFT smoke test (~100–200 examples).
+- [x] Train the first specialized model using LoRA.
+- [x] Share the trained checkpoint and training statistics with Person B.
 
 ### Person B — Evaluation & Analysis
 
