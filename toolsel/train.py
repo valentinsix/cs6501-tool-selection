@@ -126,13 +126,13 @@ def main():
     targs = TrainingArguments(
         output_dir=str(out / "trainer"), run_name=run_name,
         num_train_epochs=cfg["epochs"], learning_rate=cfg["lr"], lr_scheduler_type="cosine",
-        warmup_ratio=cfg["warmup_ratio"], weight_decay=0.0,
+        warmup_steps=cfg["warmup_ratio"], weight_decay=0.0,  # float < 1 = fraction of steps (tf 5.x)
         per_device_train_batch_size=cfg["batch_size"], per_device_eval_batch_size=cfg["batch_size"],
         gradient_accumulation_steps=cfg["grad_accum"], bf16=True,
         gradient_checkpointing=cfg.get("gradient_checkpointing", False),
         logging_steps=cfg["logging_steps"], eval_strategy="epoch" if val_ds else "no",
         save_strategy="no", report_to=[], seed=cfg["seed"], dataloader_num_workers=1,
-        remove_unused_columns=False, group_by_length=True,
+        remove_unused_columns=False,
     )
     trainer = Trainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=val_ds,
                       data_collator=collate(tok.pad_token_id or tok.eos_token_id),
