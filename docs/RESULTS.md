@@ -23,5 +23,33 @@ random 63.2 → 98.7.
 Base errors are mostly extra (unrequested) arguments (100/329), then malformed output (21) and
 wrong tool (15). Fine-tuned errors: missing args 6, wrong values 5, extra args 3.
 
-This is in-distribution with respect to the data generator; **BFCL Multiple / Live Multiple is the
-real test** (Person B). Files: `results/v1val_*.json`.
+This is in-distribution with respect to the data generator; BFCL below is the real test.
+Files: `results/v1val_*.json`.
+
+### BFCL (held out) — `toolsel/eval_bfcl.py`, official AST checker
+
+Same prompt as training (chat template, thinking off), greedy decoding, BFCL v4 data
+(pinned commit). Accuracy = official BFCL AST accuracy; *tool* = exactly one call naming the
+ground-truth function; *args|tool* = accuracy among examples whose tool is right. Base models
+of other sizes are untrained references (9B run in FP8 to fit the 24GB slice).
+
+| Model | Multiple (200) | Live Multiple (1053) | Mean | Tool sel. M / LM | Args\|tool M / LM |
+|---|---|---|---|---|---|
+| Qwen3.5-0.8B base | 66.5 | 54.1 | 60.3 | 75.0 / 78.5 | 88.7 / 68.9 |
+| **Qwen3.5-0.8B v1-r16-e3** | **92.0** | **69.7** | **80.9** | **100 / 95.4** | 92.0 / 73.0 |
+| Qwen3.5-2B base | 88.5 | 72.7 | 80.6 | 95.0 / 93.3 | 93.2 / 77.9 |
+| Qwen3.5-4B base | 93.5 | 78.9 | 86.2 | 98.0 / 93.9 | 95.4 / 84.0 |
+| Qwen3.5-9B base (FP8) | 94.5 | 79.7 | 87.1 | 99.0 / 95.4 | 95.5 / 83.6 |
+
+- Fine-tuning: +25.5 (Multiple) / +15.6 (Live) points; the 0.8B now matches the 2B on the mean
+  and its tool selection equals the 9B's. Per example: 301 fixed, 86 broken.
+- Base 0.8B errors (Multiple + Live): no_call 166 (answers in prose), wrong_values 263,
+  wrong_tool 87, multiple_calls 16. After fine-tuning: no_call 0, wrong_tool 45,
+  wrong_values 267.
+- Remaining gap is argument values on Live Multiple (252 of 319 errors): mostly string
+  conventions the real API expects — `"New York, NY"` vs `"New York"`, `"2019"` for "'19",
+  dates, defaults such as `track="any"`, fixing typos — and 23 cases where BFCL requires an
+  optional argument. Our v1 data told the teacher to copy string values verbatim from the query,
+  which teaches the opposite. Main data fix for v2: include examples where the description fixes a
+  value format and the value must be normalized / inferred.
+- Files: `results/bfcl_*.json` (per-example outputs, error labels and checker messages).

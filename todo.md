@@ -15,13 +15,13 @@
 
 ### Person B — Evaluation & Analysis
 
-- [ ] Set up the BFCL evaluation pipeline (Multiple Function and Live Multiple).
-- [ ] Evaluate the pretrained Qwen3.5-0.8B baseline.
-- [ ] Implement separate metrics for tool selection, argument correctness, and end-to-end accuracy.
-- [ ] Analyze baseline errors (wrong tool, wrong arguments, malformed outputs).
-- [ ] Prepare the evaluation pipeline to load Person A's LoRA checkpoints.
-- [ ] Evaluate the first fine-tuned checkpoint as soon as it is available.
-- [ ] Compare pretrained vs. specialized performance and prepare preliminary results.
+- [x] Set up the BFCL evaluation pipeline (Multiple Function and Live Multiple).
+- [x] Evaluate the pretrained Qwen3.5-0.8B baseline.
+- [x] Implement separate metrics for tool selection, argument correctness, and end-to-end accuracy.
+- [x] Analyze baseline errors (wrong tool, wrong arguments, malformed outputs).
+- [x] Prepare the evaluation pipeline to load Person A's LoRA checkpoints.
+- [x] Evaluate the first fine-tuned checkpoint as soon as it is available.
+- [x] Compare pretrained vs. specialized performance and prepare preliminary results.
 
 ### Joint Tasks
 
