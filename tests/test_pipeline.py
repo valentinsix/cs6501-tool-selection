@@ -107,3 +107,17 @@ def test_decontam_drops_bfcl_question():
           "distractor_type": "hard", "n_tools": 2}
     _, _, st = P.stage_build({**CFG, "val_family_frac": 0.0}, random.Random(0), [ex])
     assert st.get("drop_bfcl_8gram") == 1
+
+
+def test_sanitize_parameters():
+    params = {"type": "dict", "required": ["a", "zz"], "properties": {
+        "a": {"type": "string", "description": "a", "enum": [], "items": {"type": "string"}},
+        "b": {"type": "boolean", "description": "b", "enum": ["true", "false"]},
+        "c": {"type": "array", "description": "c", "items": {"type": "string"}, "enum": []},
+        "d": {"type": "string", "description": "d", "enum": ["x", "y"]}}}
+    out = P.sanitize_parameters(params)
+    assert out["required"] == ["a"]
+    assert "enum" not in out["properties"]["a"] and "items" not in out["properties"]["a"]
+    assert "enum" not in out["properties"]["b"] and out["properties"]["c"]["items"]
+    assert out["properties"]["d"]["enum"] == ["x", "y"]
+    P.validate_tool({"name": "f", "description": "f", "parameters": out})

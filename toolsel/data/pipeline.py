@@ -110,6 +110,21 @@ Rules:
 Return JSON: {{"service": <product name>, "functions": [...]}}."""
 
 
+def sanitize_parameters(params: dict) -> dict:
+    """Undo artifacts of strict JSON-schema decoding, which makes every schema field mandatory:
+    empty enums, `items` on non-arrays, enums on non-string types (e.g. ["true", "false"])."""
+    props = {}
+    for k, spec in params.get("properties", {}).items():
+        spec = dict(spec)
+        if spec.get("type") not in ("array", "tuple"):
+            spec.pop("items", None)
+        if not spec.get("enum") or spec.get("type") != "string":
+            spec.pop("enum", None)
+        props[k] = spec
+    return {"type": "dict", "properties": props,
+            "required": [r for r in params.get("required", []) if r in props]}
+
+
 def stage_tools(cfg, rng: random.Random, teacher):
     jobs = []
     styles = list(NAMING_STYLES)
@@ -133,7 +148,7 @@ def stage_tools(cfg, rng: random.Random, teacher):
         funcs = []
         for fn in out["functions"]:
             fn = {"name": fn["name"].strip(), "description": fn["description"].strip(),
-                  "parameters": fn["parameters"]}
+                  "parameters": sanitize_parameters(fn["parameters"])}
             n_params = len(fn["parameters"].get("properties", {}))
             try:
                 validate_tool(fn, strict=True)
@@ -141,7 +156,7 @@ def stage_tools(cfg, rng: random.Random, teacher):
                 stats["function_invalid"] += 1
                 rejects.append({"reason": f"invalid: {e}", "function": fn})
                 continue
-            if not 1 <= n_params <= 6 or fn["name"] in seen_names:
+            if not 1 <= n_params <= 8 or fn["name"] in seen_names:
                 stats["function_rejected"] += 1
                 rejects.append({"reason": "n_params" if fn["name"] not in seen_names else "duplicate_name",
                                 "function": fn})
@@ -194,6 +209,8 @@ Arguments: give values for exactly these parameters of `{target}`: {keys}.
 - The request must state (or make unambiguous) every one of these values, and must not provide information for any other parameter.
 - Choose concrete, realistic and varied values (people, places, products, dates, quantities...).
 - Write each argument value exactly as the function expects it (right unit, format or enum value). If a value needs a specific format (a date, a code, an id), the user should state it explicitly so that it maps to the argument without guessing.
+- String values (names, ids, codes, free text) must appear verbatim in the request; keep free-text values short. Only enum values and formatted values (dates, units) may be phrased differently.
+- Do not mention anything that would suggest a value for a parameter that is not in the list above (e.g. do not ask for "the episode list" if `include_episodes` is not listed).
 
 Style of the request: {style}.
 

@@ -21,8 +21,8 @@ teachers:
 # local model for bulk generation. A different verifier avoids the generator approving its own errors.
 stage_teacher: {tools: api, examples: local, verify: api}
 
-families_per_service: 2         # ~114 services x 2 -> ~230 families of 3-6 related tools
-n_examples: 7000                # raw generations; ~5K expected after verification/filtering
+families_per_service: 2         # 110 services x 2 -> 220 families of 3-6 related tools
+n_examples: 9000                # raw generations; smoke runs kept ~55-60% after verification/filtering
 n_tools_weights: {2: 0.3, 3: 0.35, 4: 0.35}
 distractor_mix: {hard: 0.5, mixed: 0.25, random: 0.25}
 optional_prob: 0.35             # chance each optional parameter is filled in the gold call
