@@ -19,8 +19,8 @@ from pathlib import Path
 import torch
 import yaml
 from peft import LoraConfig, get_peft_model
-from transformers import (AutoModelForImageTextToText, AutoTokenizer, Trainer, TrainerCallback,
-                          TrainingArguments)
+from transformers import (AutoModelForImageTextToText, AutoProcessor, AutoTokenizer, Trainer,
+                          TrainerCallback, TrainingArguments)
 
 from toolsel.format import render_example
 
@@ -146,7 +146,8 @@ def main():
     if cfg.get("save_merged", True):
         merged = model.merge_and_unload()
         merged.save_pretrained(out / "merged")
-        tok.save_pretrained(out / "merged")
+        # full processor (tokenizer + vision preprocessor configs) so vLLM loads it like the base
+        AutoProcessor.from_pretrained(cfg["model"]).save_pretrained(out / "merged")
 
     metrics = {"train_loss": result.training_loss, "train_seconds": round(train_seconds, 1),
                "train_examples": len(train_ds), "steps": result.global_step,
