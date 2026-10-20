@@ -5,6 +5,7 @@ source activate "$HOME/envs/toolsel" 2>/dev/null || conda activate "$HOME/envs/t
 export HF_HOME=/scratch/jes8ft/hf_cache
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 [ -f "$HOME/.openrouter_env" ] && source "$HOME/.openrouter_env"   # OPENROUTER_API_KEY (never in repo)
 cd "${SLURM_SUBMIT_DIR:-$HOME/cs6501}"
 mkdir -p logs

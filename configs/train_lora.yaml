@@ -19,8 +19,8 @@ lr: 2.0e-4
 warmup_ratio: 0.03
 # Qwen3.5's 248K vocab makes the logits huge (batch 8 x 1.5K tokens ~ 12GB in fp32), so keep the
 # micro-batch small on a 24GB MIG slice and accumulate.
-batch_size: 4          # smoke test peaked at 9.7GB with batch 2
-grad_accum: 8          # effective batch 32
+batch_size: 2          # batch 4 OOMed on long batches (248K-vocab logits)
+grad_accum: 16         # effective batch 32
 gradient_checkpointing: true
 max_len: 2048
 logging_steps: 5
