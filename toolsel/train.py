@@ -101,11 +101,18 @@ def main():
     ap.add_argument("--epochs", type=float)
     ap.add_argument("--run-name")
     ap.add_argument("--output-root")
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                    help="override any config key, value parsed as YAML (e.g. --set lora_r=32)")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     for k in ["train", "val", "max_train", "epochs", "run_name", "output_root"]:
         if getattr(args, k) is not None:
             cfg[k] = getattr(args, k)
+    for kv in args.set:
+        k, v = kv.split("=", 1)
+        if k not in cfg:
+            raise SystemExit(f"--set: unknown config key {k}")
+        cfg[k] = yaml.safe_load(v)
     run_name = cfg.get("run_name") or time.strftime("lora-%Y%m%d-%H%M%S")
     out = Path(cfg["output_root"]) / run_name
     out.mkdir(parents=True, exist_ok=True)
