@@ -39,8 +39,8 @@
 - [ ] Run data-efficiency experiments (1K, 5K, 20K). — partial: 1K / 2.5K / 5.3K done (BFCL flat ~80–81); 20K needs more data
 - [x] Compare training with random vs. semantically similar distractors. (null result, within 0.3 pts)
 - [x] Improve synthetic data quality and filtering. (v2 data, multiset verification, BFCL decontam on all categories)
-- [ ] Tune LoRA hyperparameters if necessary. — partial: epochs (2 ≥ 3); rank / lr not tuned
-- [ ] Run multiple seeds for the main experiments.
+- [x] Tune LoRA hyperparameters if necessary. (epochs, rank 16/32/64, lr 2e-4/1e-4)
+- [x] Run multiple seeds for the main experiments. (3 seeds for v1 and v1 + v2)
 - [ ] Optionally explore full fine-tuning or more advanced post-training methods.
 
 ### Person B — Evaluation & Generalization
