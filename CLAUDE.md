@@ -1,5 +1,6 @@
 # CS6501 tool-selection project
 
+- Progress log (runs, failures, decisions, API spend): `docs/PROGRESS.md`; numbers: `docs/RESULTS.md`.
 - Proposal `main.tex`, task split `todo.md` (user = Person A: data generation & training). Shared
   train/eval format: `docs/FORMAT.md` — any change to `toolsel/format.py` changes what the model
   sees at eval time; keep `tests/test_format.py` (BFCL round-trip) passing.
