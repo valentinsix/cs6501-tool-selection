@@ -112,7 +112,13 @@ def main():
         k, v = kv.split("=", 1)
         if k not in cfg:
             raise SystemExit(f"--set: unknown config key {k}")
-        cfg[k] = yaml.safe_load(v)
+        v = yaml.safe_load(v)
+        if isinstance(v, str):  # YAML 1.1 reads "1e-4" (no dot) as a string
+            try:
+                v = float(v)
+            except ValueError:
+                pass
+        cfg[k] = v
     run_name = cfg.get("run_name") or time.strftime("lora-%Y%m%d-%H%M%S")
     out = Path(cfg["output_root"]) / run_name
     out.mkdir(parents=True, exist_ok=True)
