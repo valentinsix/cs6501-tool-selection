@@ -137,3 +137,36 @@ text reply; related / unrelated / chit-chat). Trained on v1 + v2 (12,912 example
   wrong_values on Live Multiple fell 252 → 214, so the normalize data helped a bit.
 - Overall the best general model; v1-r16-e2 remains best on Multiple / Live Multiple alone.
 - HF: `valentinsix/toolsel-qwen3.5-0.8b/v12-r16-e2` (merged + adapter), data `toolsel-data/v2`.
+
+## Seeds, LoRA settings, and v2 mix fixes (Phase 2)
+
+Same eval as above. Mean = (Multiple + Live Multiple) / 2. `train.py --set seed=N` etc.
+
+| Run | Change | BFCL M / LM / mean | LM tool | v1 val |
+|---|---|---|---|---|
+| v1-r16-e2 | seed 0 | 92.5 / 72.2 / 82.3 | 95.5 | 96.4 |
+| v1-r16-e2-s1 | seed 1 | 93.5 / 73.8 / 83.6 | 96.1 | 96.0 |
+| v1-r16-e2-s2 | seed 2 | 91.0 / 70.7 / 80.8 | 96.2 | 96.4 |
+| **v1 3 seeds** | | **92.3 / 72.2 / 82.2 ± 1.4** | 95.9 | 96.3 |
+| v1-r32-e2 | rank 32 | 92.5 / 69.1 / 80.8 | 95.7 | 96.0 |
+| v1-r64-e2 | rank 64 | 88.0 / 67.4 / 77.7 | 95.7 | 96.0 |
+| v1-r16-e2-lr1e4 | lr 1e-4 (vs 2e-4) | **93.0 / 74.9 / 84.0** | 96.1 | 95.1 |
+
+| Run (v1 + v2 data) | Change | BFCL M / LM / mean | LM tool | Irrel. | Parallel | v2 val |
+|---|---|---|---|---|---|---|
+| v12-r16-e2 | seed 0 | 90.5 / 71.0 / 80.8 | 93.2 | 85.0 | 79.5 | 93.8 |
+| v12-r16-e2-s1 | seed 1 | 91.5 / 70.9 / 81.2 | 93.7 | 80.4 | 77.5 | 92.7 |
+| v12-r16-e2-s2 | seed 2 | 90.0 / 71.5 / 80.8 | 93.7 | 80.4 | 79.0 | 93.5 |
+| **v12 3 seeds** | | **90.7 / 71.1 / 80.9 ± 0.2** | 93.5 | 81.9 | 78.7 | 93.3 |
+| v12half-r16-e2 | half the no-tool examples | 91.0 / 71.2 / 81.1 | 93.7 | 82.5 | 77.0 | 92.2 |
+| v1x2v2-r16-e2 | v1 data twice | 90.0 / 71.9 / 80.9 | 93.9 | 82.9 | 79.0 | 93.3 |
+
+(± = sample std over seeds.)
+- **Seed noise is ~±1.4 points on the v1 BFCL mean.** So e2 vs e3 (82.3 vs 80.9) and the distractor
+  ablation (0.3-point spread) are within noise; the +22 gain over base (60.3) is far outside it.
+- **LoRA rank:** 16 is enough; 32 is no better and 64 is worse (77.7, below every seed).
+- **Learning rate 1e-4** gives the best single run (84.0), just above the seed range; one seed only.
+- **v1 + v2 costs ~1.3 points on BFCL main** (80.9 ± 0.2 vs 82.2 ± 1.4), consistently over seeds, in
+  exchange for irrelevance ~1 → ~82 and parallel ~49 → ~79. The cost is tool selection on Live
+  Multiple (95.9 → 93.5), not values. Neither halving the no-tool data nor doubling v1 recovers it,
+  so it is not just the mix ratio.
