@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import subprocess
 import time
@@ -120,7 +121,7 @@ def main():
                 pass
         cfg[k] = v
     run_name = cfg.get("run_name") or time.strftime("lora-%Y%m%d-%H%M%S")
-    out = Path(cfg["output_root"]) / run_name
+    out = Path(os.path.expandvars(cfg["output_root"])) / run_name
     out.mkdir(parents=True, exist_ok=True)
 
     torch.manual_seed(cfg["seed"])

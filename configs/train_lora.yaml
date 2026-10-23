@@ -3,7 +3,7 @@ model: Qwen/Qwen3.5-0.8B
 train: data/gen/v1/train.jsonl
 val: data/gen/v1/val.jsonl
 max_val_loss: 200
-output_root: /scratch/jes8ft/cs6501/checkpoints
+output_root: /scratch/$USER/cs6501/checkpoints   # $VARS are expanded
 seed: 0
 
 lora_r: 16

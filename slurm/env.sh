@@ -2,7 +2,7 @@
 # gpu-mig QOS limits: 2 cpus, 30G memory, 1 gpu (a 24GB MIG slice) per job.
 module load miniforge/24.11.3-py3.12 >/dev/null 2>&1
 source activate "$HOME/envs/toolsel" 2>/dev/null || conda activate "$HOME/envs/toolsel"
-export HF_HOME=/scratch/jes8ft/hf_cache
+export HF_HOME=/scratch/$USER/hf_cache
 export HF_TOKEN_PATH=$HOME/.cache/huggingface/token  # login token stays in home
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1

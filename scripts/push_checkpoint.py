@@ -1,6 +1,6 @@
 """Upload a training run to the private HF model repo, one folder per run.
 
-  python scripts/push_checkpoint.py /scratch/jes8ft/cs6501/checkpoints/<run> \
+  python scripts/push_checkpoint.py /scratch/$USER/cs6501/checkpoints/<run> \
          [--repo <user>/toolsel-qwen3.5-0.8b] [--manifest data/gen/v1/manifest.json]
 
 Load in eval: snapshot_download(repo, allow_patterns=f"{run}/merged/*"), or vLLM on the folder.

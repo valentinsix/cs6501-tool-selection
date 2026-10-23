@@ -12,7 +12,7 @@
 # internal val + BFCL Multiple / Live Multiple for a finished training run's merged model
 source slurm/env.sh
 RUN=$1
-M=/scratch/jes8ft/cs6501/checkpoints/$RUN/merged
+M=/scratch/$USER/cs6501/checkpoints/$RUN/merged
 python -m toolsel.eval_internal --model "$M" --data data/gen/v1/val.jsonl --out "results/v1val_$RUN.json"
 python -m toolsel.eval_bfcl --model "$M" --out "results/bfcl_$RUN.json"
 if [ "$2" = v2 ]; then
