@@ -27,12 +27,12 @@ Demo for presentations: open `demo/toolsel-demo.html` in a browser (see `demo/RE
 git clone git@github.com:valentinsix/cs6501-tool-selection.git ~/cs6501 && cd ~/cs6501
 module load miniforge/24.11.3-py3.12
 conda create -y -p ~/envs/toolsel python=3.12 && source activate ~/envs/toolsel
-pip install vllm transformers peft accelerate pyyaml jinja2 openai huggingface_hub pytest
+pip install vllm==0.32.0 transformers==5.19.0 peft==0.21.2 accelerate==1.15.0 pyyaml jinja2 openai huggingface_hub pytest
 pip install --no-deps bfcl-eval==2026.3.23 && pip install tree_sitter==0.21.3 tree-sitter-java==0.21.0 tree-sitter-javascript==0.21.4
 huggingface-cli login                       # token goes to ~/.cache/huggingface/token
 ./scripts/get_bfcl.sh                       # BFCL eval files (pinned commit)
 ```
-Versions we used: Python 3.12, vllm 0.32, transformers 5.19, torch 2.13.
+Versions we used: Python 3.12.15, vllm 0.32.0 (brings torch 2.13.0), transformers 5.19.0, peft 0.21.2.
 
 ## Data and models on Hugging Face
 
