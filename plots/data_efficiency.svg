@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" role="img" aria-label="BFCL gains saturate early">
+<style>text{font-family:Inter,Arial,sans-serif}</style>
+<rect width="1120" height="700" fill="white"/>
+<text x="105" y="45" font-size="27" font-weight="700" fill="#17243B">BFCL gains saturate early</text>
+<text x="105" y="75" font-size="15" fill="#64748B">Three-epoch v1 runs; more data mainly improves synthetic validation</text>
+<rect x="105" y="115" width="970" height="493" rx="10" fill="#F6F8FB"/>
+<rect x="105.0" y="88.0" width="13.0" height="13.0" rx="3" fill="#2563EB" opacity="1"/>
+<text x="125.0" y="99.0" font-size="12" fill="#64748B" text-anchor="start" font-weight="400">BFCL mean</text>
+<rect x="196.0" y="88.0" width="13.0" height="13.0" rx="3" fill="#0D9488" opacity="1"/>
+<text x="216.0" y="99.0" font-size="12" fill="#64748B" text-anchor="start" font-weight="400">Internal validation</text>
+<line x1="105.0" y1="608.0" x2="1075.0" y2="608.0" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="613.0" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">75</text>
+<line x1="105.0" y1="509.4" x2="1075.0" y2="509.4" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="514.4" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">80</text>
+<line x1="105.0" y1="410.8" x2="1075.0" y2="410.8" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="415.8" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">85</text>
+<line x1="105.0" y1="312.2" x2="1075.0" y2="312.2" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="317.2" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">90</text>
+<line x1="105.0" y1="213.6" x2="1075.0" y2="213.6" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="218.6" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">95</text>
+<line x1="105.0" y1="115.0" x2="1075.0" y2="115.0" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="120.0" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">100</text>
+<text x="165.6" y="635.0" font-size="12" fill="#64748B" text-anchor="middle" font-weight="400">1K</text>
+<text x="468.8" y="635.0" font-size="12" fill="#64748B" text-anchor="middle" font-weight="400">2.5K</text>
+<text x="1029.9" y="635.0" font-size="12" fill="#64748B" text-anchor="middle" font-weight="400">5.277K</text>
+<line x1="105.0" y1="115.0" x2="105.0" y2="608.0" stroke="#AAB7C6" stroke-width="1.2"/>
+<line x1="105.0" y1="608.0" x2="1075.0" y2="608.0" stroke="#AAB7C6" stroke-width="1.2"/>
+<text x="590.0" y="649.0" font-size="13" fill="#17243B" text-anchor="middle" font-weight="600">Training examples</text>
+<text x="27.0" y="361.5" font-size="13" fill="#17243B" text-anchor="middle" font-weight="600" transform="rotate(-90 27 361.5)">Accuracy (%)</text>
+<polyline points="165.6,505.3 468.8,481.2 1029.9,492.4" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<circle cx="165.6" cy="505.3" r="7" fill="#2563EB" stroke="white" stroke-width="3"/>
+<text x="165.6" y="492.3" font-size="11" fill="#2563EB" text-anchor="middle" font-weight="650">80.2%</text>
+<circle cx="468.8" cy="481.2" r="7" fill="#2563EB" stroke="white" stroke-width="3"/>
+<text x="468.8" y="468.2" font-size="11" fill="#2563EB" text-anchor="middle" font-weight="650">81.4%</text>
+<circle cx="1029.9" cy="492.4" r="7" fill="#2563EB" stroke="white" stroke-width="3"/>
+<text x="1029.9" y="479.4" font-size="11" fill="#2563EB" text-anchor="middle" font-weight="650">80.9%</text>
+<polyline points="165.6,300.8 468.8,240.8 1029.9,199.0" fill="none" stroke="#0D9488" stroke-width="4" stroke-linecap="round"/>
+<circle cx="165.6" cy="300.8" r="7" fill="#0D9488" stroke="white" stroke-width="3"/>
+<text x="165.6" y="287.8" font-size="11" fill="#0D9488" text-anchor="middle" font-weight="650">90.6%</text>
+<circle cx="468.8" cy="240.8" r="7" fill="#0D9488" stroke="white" stroke-width="3"/>
+<text x="468.8" y="227.8" font-size="11" fill="#0D9488" text-anchor="middle" font-weight="650">93.6%</text>
+<circle cx="1029.9" cy="199.0" r="7" fill="#0D9488" stroke="white" stroke-width="3"/>
+<text x="1029.9" y="186.0" font-size="11" fill="#0D9488" text-anchor="middle" font-weight="650">95.7%</text>
+<line x1="105.0" y1="658.0" x2="1075.0" y2="658.0" stroke="#E7ECF2" stroke-width="1"/>
+<text x="105.0" y="681.0" font-size="11" fill="#64748B" text-anchor="start" font-weight="400">Same LoRA configuration and 3 epochs across all points</text>
+<text x="1075.0" y="681.0" font-size="11" fill="#64748B" text-anchor="end" font-weight="600">CS 6501 · Tool Selection</text>
+</svg>

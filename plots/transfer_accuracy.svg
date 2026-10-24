@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" role="img" aria-label="V2 repairs abstention and parallel calling">
+<style>text{font-family:Inter,Arial,sans-serif}</style>
+<rect width="1120" height="700" fill="white"/>
+<text x="105" y="45" font-size="27" font-weight="700" fill="#17243B">V2 repairs abstention and parallel calling</text>
+<text x="105" y="75" font-size="15" fill="#64748B">Transfer categories targeted by v2 synthetic examples</text>
+<rect x="105" y="115" width="970" height="493" rx="10" fill="#F6F8FB"/>
+<rect x="105.0" y="88.0" width="13.0" height="13.0" rx="3" fill="#94A3B8" opacity="1"/>
+<text x="125.0" y="99.0" font-size="12" fill="#64748B" text-anchor="start" font-weight="400">0.8B base</text>
+<rect x="196.0" y="88.0" width="13.0" height="13.0" rx="3" fill="#2563EB" opacity="1"/>
+<text x="216.0" y="99.0" font-size="12" fill="#64748B" text-anchor="start" font-weight="400">0.8B v1</text>
+<rect x="273.0" y="88.0" width="13.0" height="13.0" rx="3" fill="#0D9488" opacity="1"/>
+<text x="293.0" y="99.0" font-size="12" fill="#64748B" text-anchor="start" font-weight="400">0.8B v1+v2</text>
+<line x1="105.0" y1="608.0" x2="1075.0" y2="608.0" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="613.0" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">0</text>
+<line x1="105.0" y1="509.4" x2="1075.0" y2="509.4" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="514.4" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">20</text>
+<line x1="105.0" y1="410.8" x2="1075.0" y2="410.8" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="415.8" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">40</text>
+<line x1="105.0" y1="312.2" x2="1075.0" y2="312.2" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="317.2" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">60</text>
+<line x1="105.0" y1="213.6" x2="1075.0" y2="213.6" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="218.6" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">80</text>
+<line x1="105.0" y1="115.0" x2="1075.0" y2="115.0" stroke="#DCE4EE" stroke-width="1"/>
+<text x="91.0" y="120.0" font-size="12" fill="#64748B" text-anchor="end" font-weight="400">100</text>
+<text x="226.2" y="635.0" font-size="12" fill="#64748B" text-anchor="middle" font-weight="400">Parallel</text>
+<text x="468.8" y="635.0" font-size="12" fill="#64748B" text-anchor="middle" font-weight="400">Parallel Multiple</text>
+<text x="711.2" y="635.0" font-size="12" fill="#64748B" text-anchor="middle" font-weight="400">Irrelevance</text>
+<text x="953.8" y="635.0" font-size="12" fill="#64748B" text-anchor="middle" font-weight="400">Live Irrelevance</text>
+<line x1="105.0" y1="115.0" x2="105.0" y2="608.0" stroke="#AAB7C6" stroke-width="1.2"/>
+<line x1="105.0" y1="608.0" x2="1075.0" y2="608.0" stroke="#AAB7C6" stroke-width="1.2"/>
+<text x="590.0" y="649.0" font-size="13" fill="#17243B" text-anchor="middle" font-weight="600"></text>
+<text x="27.0" y="361.5" font-size="13" fill="#17243B" text-anchor="middle" font-weight="600" transform="rotate(-90 27 361.5)">Accuracy (%)</text>
+<rect x="143.4" y="386.1" width="52.6" height="221.9" rx="4" fill="#94A3B8" opacity="1"/>
+<text x="169.7" y="379.1" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">45.0%</text>
+<rect x="200.0" y="368.9" width="52.6" height="239.1" rx="4" fill="#2563EB" opacity="1"/>
+<text x="226.2" y="361.9" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">48.5%</text>
+<rect x="256.5" y="216.1" width="52.6" height="391.9" rx="4" fill="#0D9488" opacity="1"/>
+<text x="282.8" y="209.1" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">79.5%</text>
+<rect x="385.9" y="341.8" width="52.6" height="266.2" rx="4" fill="#94A3B8" opacity="1"/>
+<text x="412.2" y="334.8" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">54.0%</text>
+<rect x="442.5" y="267.8" width="52.6" height="340.2" rx="4" fill="#2563EB" opacity="1"/>
+<text x="468.8" y="260.8" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">69.0%</text>
+<rect x="499.0" y="203.7" width="52.6" height="404.3" rx="4" fill="#0D9488" opacity="1"/>
+<text x="525.3" y="196.7" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">82.0%</text>
+<rect x="628.4" y="267.0" width="52.6" height="341.0" rx="4" fill="#94A3B8" opacity="1"/>
+<text x="654.7" y="260.0" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">69.2%</text>
+<rect x="685.0" y="603.9" width="52.6" height="4.1" rx="4" fill="#2563EB" opacity="1"/>
+<text x="711.2" y="596.9" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">0.8%</text>
+<rect x="741.5" y="188.9" width="52.6" height="419.1" rx="4" fill="#0D9488" opacity="1"/>
+<text x="767.8" y="181.9" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">85.0%</text>
+<rect x="870.9" y="234.4" width="52.6" height="373.6" rx="4" fill="#94A3B8" opacity="1"/>
+<text x="897.2" y="227.4" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">75.8%</text>
+<rect x="927.5" y="602.4" width="52.6" height="5.6" rx="4" fill="#2563EB" opacity="1"/>
+<text x="953.8" y="595.4" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">1.1%</text>
+<rect x="984.0" y="259.4" width="52.6" height="348.6" rx="4" fill="#0D9488" opacity="1"/>
+<text x="1010.3" y="252.4" font-size="10" fill="#17243B" text-anchor="middle" font-weight="600">70.7%</text>
+<line x1="105.0" y1="658.0" x2="1075.0" y2="658.0" stroke="#E7ECF2" stroke-width="1"/>
+<text x="105.0" y="681.0" font-size="11" fill="#64748B" text-anchor="start" font-weight="400">Recorded BFCL v4 results</text>
+<text x="1075.0" y="681.0" font-size="11" fill="#64748B" text-anchor="end" font-weight="600">CS 6501 · Tool Selection</text>
+</svg>
