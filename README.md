@@ -53,6 +53,7 @@ one folder per training run. Each has `adapter/` (LoRA), `config.json`, `train_l
 | `v1-r16-e3` | v1, 3 epochs | yes | first model |
 | `v1-r16-e2` | v1, 2 epochs | yes | best v1-only model on BFCL main |
 | `v12-r16-e2` | v1 + v2, 2 epochs | yes | best all-round (declines, several calls) |
+| `v2-r16-e2` | v2 only, 2 epochs | local only | isolates the contribution of v2 data |
 | `v1-n1000-e3`, `v1-n2500-e3` | 1K / 2.5K of v1 | no | data-size curve |
 | `v1orig-r16-e3`, `v1hard-r16-e3`, `v1random-r16-e3` | `ablation/` sets | no | distractor ablation |
 | `v1-r16-e2-s1`, `v1-r16-e2-s2` | v1 | no | seeds |

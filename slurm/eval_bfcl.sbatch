@@ -9,4 +9,4 @@
 #SBATCH -o logs/%x-%j.out
 # usage: sbatch slurm/eval_bfcl.sbatch --model M [--out results.json]
 source slurm/env.sh
-python -m toolsel.eval_bfcl "$@"
+"$HOME/envs/toolsel/bin/python" -m toolsel.eval_bfcl "$@"

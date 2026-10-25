@@ -9,4 +9,4 @@
 #SBATCH -o logs/%x-%j.out
 # usage: sbatch slurm/train.sbatch configs/train_lora.yaml [--train F --max-train N --run-name R]
 source slurm/env.sh
-python -m toolsel.train --config "$@"
+"$HOME/envs/toolsel/bin/python" -m toolsel.train --config "$@"

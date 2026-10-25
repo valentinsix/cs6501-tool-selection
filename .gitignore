@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 logs/
 data/bfcl/
+data/gen/
 data/gen/*/examples_raw.jsonl
 data/gen/smoke*/
 checkpoints/

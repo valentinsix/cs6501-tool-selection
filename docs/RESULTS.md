@@ -138,6 +138,25 @@ text reply; related / unrelated / chit-chat). Trained on v1 + v2 (12,912 example
 - Overall the best general model; v1-r16-e2 remains best on Multiple / Live Multiple alone.
 - HF: `valentinsix/toolsel-qwen3.5-0.8b/v12-r16-e2` (merged + adapter), data `toolsel-data/v2`.
 
+## v2-r16-e2 — v2-only comparison (Phase 2 follow-up)
+
+Trained on the 7,635 v2 examples only for 2 epochs (LoRA r=16). Training took 2h07m on one
+RTX PRO 6000, with 12.57 GB peak allocated GPU memory. Final train loss was 0.1708 and loss on a
+200-example validation sample was 0.1442. The merged checkpoint is currently local at
+`/scratch/$USER/cs6501/checkpoints/v2-r16-e2/`.
+
+| Model | BFCL Multiple | Live Multiple | Mean | Live Multiple tool |
+|---|---:|---:|---:|---:|
+| v1-r16-e2 | 92.5 | 72.2 | **82.3** | **95.5** |
+| v12-r16-e2 | 90.5 | 71.0 | 80.8 | 93.2 |
+| **v2-r16-e2** | 89.5 | 69.7 | 79.6 | 92.6 |
+
+V2-only improves substantially over the 0.8B base (60.3 mean), but trails v1-only by 2.7 points
+and v1+v2 by 1.2 points. Its main remaining failure is argument values (224 errors on Live
+Multiple), while tool choice remains strong. This suggests v2 adds useful normalization,
+parallel-call, and abstention behavior, but does not replace the basic single-call coverage in v1.
+File: `results/bfcl_v2-r16-e2.json` (1,253 predictions).
+
 ## Seeds, LoRA settings, and v2 mix fixes (Phase 2)
 
 Same eval as above. Mean = (Multiple + Live Multiple) / 2. `train.py --set seed=N` etc.

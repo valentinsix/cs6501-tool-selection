@@ -104,6 +104,9 @@ The verbatim rule later turned out to hurt BFCL Live, which expects normalized v
   - "no relevant tool" 0.8 → 85.0;
   - Parallel 48.5 → 79.5;
   - but BFCL main 80.8, about 1–1.5 points below v1.
+- **v2-r16-e2** (v2 only, 2 passes, 2h07m):
+  - BFCL Multiple 89.5, Live Multiple 69.7, mean 79.6;
+  - below v1-only (82.3) and v1 + v2 (80.8), showing that v2 complements rather than replaces v1.
 - **Uploaded to HF:**
   - v2 data and the wrong-option data sets;
   - `v1-r16-e2` and `v12-r16-e2` with full weights;
