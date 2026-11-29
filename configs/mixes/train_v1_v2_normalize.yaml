@@ -1,0 +1,23 @@
+# V1 plus only V2 single-call examples requiring value normalization.
+# Build data first: python scripts/build_v2_mixes.py
+model: Qwen/Qwen3.5-0.8B
+train: data/gen/v1/train.jsonl,data/gen/mixes/v2_normalize_only.jsonl
+val: data/gen/v2/val.jsonl
+max_val_loss: 200
+output_root: /scratch/$USER/cs6501/checkpoints
+seed: 0
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_modules: '.*language_model.*\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|gate_proj|up_proj|down_proj)'
+
+epochs: 2
+lr: 2.0e-4
+warmup_ratio: 0.03
+batch_size: 2
+grad_accum: 16
+gradient_checkpointing: true
+max_len: 2048
+logging_steps: 5
+save_merged: true
