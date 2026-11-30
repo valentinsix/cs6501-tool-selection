@@ -1,7 +1,7 @@
 """Offline cascade: the small model answers; low-confidence requests are re-sent to a large model.
 
   python scripts/cascade.py --small results/bfcllp_v1-r16-e2-lr1e4.json \
-         --large results/bfcl_base-9b-fp8.json [--signal lp_name] [--out results/cascade_X.json]
+         --large results/bfcl_base-9b-fp8.json [--signal lp_sum] [--out results/cascade_X.json]
 
 Both files are eval_bfcl outputs on the same BFCL questions (the small one run with --logprobs).
 A request is deferred when the small model's confidence < threshold; outputs without a parsed call
@@ -49,7 +49,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--small", required=True)
     ap.add_argument("--large", required=True)
-    ap.add_argument("--signal", default="lp_name", choices=SIGNALS)
+    ap.add_argument("--signal", default="lp_sum", choices=SIGNALS)
     ap.add_argument("--small-latency", default="results/eff_vllm_v1-r16-e3.json")
     ap.add_argument("--large-latency", default="results/eff_vllm_base-9b-fp8.json")
     ap.add_argument("--out")

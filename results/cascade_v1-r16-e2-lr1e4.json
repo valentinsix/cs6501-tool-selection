@@ -1,0 +1,145 @@
+{
+  "small": "results/bfcllp_v1-r16-e2-lr1e4.json",
+  "large": "results/bfcl_base-9b-fp8.json",
+  "signal": "lp_sum",
+  "auroc": {
+    "lp_name": 0.5868,
+    "lp_name_min": 0.5927,
+    "lp_sum": 0.7974,
+    "lp_min": 0.7866
+  },
+  "reference": {
+    "small": 0.8396,
+    "large": 0.8709,
+    "small_latency_s": 0.2893,
+    "large_latency_s": 1.5855
+  },
+  "curve": [
+    {
+      "target_defer_pct": 0,
+      "deferred": 0.0,
+      "accuracy": 0.8396,
+      "latency_mean_s": 0.2893
+    },
+    {
+      "target_defer_pct": 5,
+      "deferred": 0.0503,
+      "accuracy": 0.8405,
+      "latency_mean_s": 0.369
+    },
+    {
+      "target_defer_pct": 10,
+      "deferred": 0.0998,
+      "accuracy": 0.8458,
+      "latency_mean_s": 0.4475
+    },
+    {
+      "target_defer_pct": 15,
+      "deferred": 0.15,
+      "accuracy": 0.8463,
+      "latency_mean_s": 0.5272
+    },
+    {
+      "target_defer_pct": 20,
+      "deferred": 0.2003,
+      "accuracy": 0.8516,
+      "latency_mean_s": 0.6069
+    },
+    {
+      "target_defer_pct": 25,
+      "deferred": 0.2498,
+      "accuracy": 0.8563,
+      "latency_mean_s": 0.6854
+    },
+    {
+      "target_defer_pct": 30,
+      "deferred": 0.3001,
+      "accuracy": 0.8635,
+      "latency_mean_s": 0.7651
+    },
+    {
+      "target_defer_pct": 35,
+      "deferred": 0.3504,
+      "accuracy": 0.8714,
+      "latency_mean_s": 0.8448
+    },
+    {
+      "target_defer_pct": 40,
+      "deferred": 0.3998,
+      "accuracy": 0.8728,
+      "latency_mean_s": 0.9232
+    },
+    {
+      "target_defer_pct": 45,
+      "deferred": 0.4501,
+      "accuracy": 0.8752,
+      "latency_mean_s": 1.003
+    },
+    {
+      "target_defer_pct": 50,
+      "deferred": 0.4996,
+      "accuracy": 0.8752,
+      "latency_mean_s": 1.0814
+    },
+    {
+      "target_defer_pct": 55,
+      "deferred": 0.5499,
+      "accuracy": 0.8702,
+      "latency_mean_s": 1.1611
+    },
+    {
+      "target_defer_pct": 60,
+      "deferred": 0.6002,
+      "accuracy": 0.8717,
+      "latency_mean_s": 1.2409
+    },
+    {
+      "target_defer_pct": 65,
+      "deferred": 0.6496,
+      "accuracy": 0.8747,
+      "latency_mean_s": 1.3193
+    },
+    {
+      "target_defer_pct": 70,
+      "deferred": 0.6999,
+      "accuracy": 0.8737,
+      "latency_mean_s": 1.399
+    },
+    {
+      "target_defer_pct": 75,
+      "deferred": 0.7502,
+      "accuracy": 0.8718,
+      "latency_mean_s": 1.4787
+    },
+    {
+      "target_defer_pct": 80,
+      "deferred": 0.7997,
+      "accuracy": 0.8723,
+      "latency_mean_s": 1.5572
+    },
+    {
+      "target_defer_pct": 85,
+      "deferred": 0.85,
+      "accuracy": 0.8718,
+      "latency_mean_s": 1.6369
+    },
+    {
+      "target_defer_pct": 90,
+      "deferred": 0.9002,
+      "accuracy": 0.8718,
+      "latency_mean_s": 1.7166
+    },
+    {
+      "target_defer_pct": 95,
+      "deferred": 0.9497,
+      "accuracy": 0.8714,
+      "latency_mean_s": 1.7951
+    },
+    {
+      "target_defer_pct": 100,
+      "deferred": 1.0,
+      "accuracy": 0.8709,
+      "latency_mean_s": 1.8748
+    }
+  ]
+}
