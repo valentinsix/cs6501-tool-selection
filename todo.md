@@ -68,13 +68,15 @@ Results due Dec 1 morning; Dec 1 = slides only. Runs on Rivanna (`gpu-mig`).
 
 ### Runs (launch Nov 29)
 
-- [ ] lr 1e-4 seeds: v1 s1, s2 (s0 = `v1-r16-e2-lr1e4`, 84.0); v1+v2 s0, s1, s2 — does lr 1e-4
-      hold up, and does it recover the v1+v2 loss on BFCL main?
+- [ ] lr 1e-4 seeds: v1 s1, s2 (s0 = `v1-r16-e2-lr1e4`, 84.0) — does lr 1e-4 hold up?
+      (Valentin, submitted Nov 29.) The v1+v2 side is covered by Michael's sweep: V1/V2 mixtures
+      (10 / 25 / 50% / normalize-only), then lr 1e-4 x 3 seeds on the best mixture
+      (`configs/mixes/LOW_LR_SWEEP.md`), plus xLAM public-data runs (`configs/xlam/`).
 - [ ] BFCL transfer categories for `v1-r16-e2` (checkpoint headline model) and the lr winner.
 - [ ] Distractor robustness on BFCL: add K = 0 / 4 / 8 / 16 extra tools (similar vs random) to
-      Multiple / Live Multiple; base 0.8B, ours, 2B, 4B, 9B.
-- [ ] Cascade router: re-eval ours with tool-choice log-probs; offline curve of accuracy and
-      mean latency vs fraction deferred to the 9B.
+      Multiple / Live Multiple; base 0.8B, ours, 2B, 4B, 9B (`toolsel/eval_robust.py`).
+- [ ] Cascade router: re-eval ours with tool-choice log-probs (`eval_bfcl --logprobs`); offline
+      curve of accuracy and mean latency vs fraction deferred to the 9B (`scripts/cascade.py`).
 
 ### Analysis (Nov 30, CPU)
 
