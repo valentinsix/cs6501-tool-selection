@@ -119,6 +119,7 @@ def main():
     ap.add_argument("--max-model-len", type=int, default=16384)
     ap.add_argument("--gpu-memory-utilization", type=float, default=0.85)
     ap.add_argument("--quantization")
+    ap.add_argument("--max-num-seqs", type=int, default=256)  # 1024 exceeds Mamba cache on 4B/9B
     ap.add_argument("--dry-run", action="store_true", help="build prompts only, no model")
     args = ap.parse_args()
 
@@ -146,7 +147,7 @@ def main():
     from vllm import LLM, SamplingParams
     llm = LLM(model=args.model, max_model_len=args.max_model_len, seed=0,
               gpu_memory_utilization=args.gpu_memory_utilization, quantization=args.quantization,
-              limit_mm_per_prompt={"image": 0, "video": 0})
+              max_num_seqs=args.max_num_seqs, limit_mm_per_prompt={"image": 0, "video": 0})
     tok = llm.get_tokenizer()
     sp = SamplingParams(temperature=0.0, max_tokens=512)
 
