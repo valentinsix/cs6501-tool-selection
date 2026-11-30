@@ -59,3 +59,30 @@
 - [ ] Interpret experimental results and identify remaining weaknesses.
 - [ ] Decide which additional experiments are most informative.
 - [ ] Prepare final plots, tables, and presentation/report.
+
+---
+
+## Phase 3 — Final presentation (Dec 2)
+
+Results due Dec 1 morning; Dec 1 = slides only. Runs on Rivanna (`gpu-mig`).
+
+### Runs (launch Nov 29)
+
+- [ ] lr 1e-4 seeds: v1 s1, s2 (s0 = `v1-r16-e2-lr1e4`, 84.0); v1+v2 s0, s1, s2 — does lr 1e-4
+      hold up, and does it recover the v1+v2 loss on BFCL main?
+- [ ] BFCL transfer categories for `v1-r16-e2` (checkpoint headline model) and the lr winner.
+- [ ] Distractor robustness on BFCL: add K = 0 / 4 / 8 / 16 extra tools (similar vs random) to
+      Multiple / Live Multiple; base 0.8B, ours, 2B, 4B, 9B.
+- [ ] Cascade router: re-eval ours with tool-choice log-probs; offline curve of accuracy and
+      mean latency vs fraction deferred to the 9B.
+
+### Analysis (Nov 30, CPU)
+
+- [ ] Error analysis across all models (incl. 2B / 4B / 9B) with `scripts/analyze_errors.py`.
+- [ ] Regenerate plots; update `docs/RESULTS.md` and `docs/PROGRESS.md`.
+
+### Dropped (future work)
+
+- Data v3 (argument-value targeted) + 20K data-size point — too risky for the deadline; the
+  1K / 2.5K / 5.3K curve already shows BFCL is flat past 1K.
+- Full fine-tuning; comparison with xLAM / Hammer small function-calling models.
