@@ -1,7 +1,7 @@
 """BFCL Multiple / Live Multiple evaluation with the official AST checker.
 
   python -m toolsel.eval_bfcl --model Qwen/Qwen3.5-0.8B --out results/bfcl_base.json \
-         [--categories multiple live_multiple] [--limit N] [--quantization fp8]
+         [--categories multiple live_multiple] [--limit N] [--quantization fp8] [--logprobs]
 
 Prompts are built exactly as in training (toolsel.format.render_prompt on the raw BFCL function
 docs, thinking off, greedy decoding); outputs are decoded with to_bfcl(parse_tool_calls(...)) and
@@ -14,6 +14,10 @@ Extra metrics on top of the official one:
   error — no_call | malformed | multiple_calls | wrong_tool | hallucinated_tool | missing_args | extra_args
           | wrong_type | wrong_values  (first failure, in that order); wrong_call_count for
           parallel; called_tool for irrelevance
+
+--logprobs adds per-prediction confidences from the generated tokens' log-probs (greedy output
+is unchanged): lp_sum / lp_min over the whole output, and lp_name / lp_name_min over the
+function-name tokens (text after "<function=" up to ">"), used by scripts/cascade.py.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import re
 import sys
 import time
 import types
@@ -106,6 +111,28 @@ def score(text: str, q: dict, gt: list, cat: str) -> dict:
     return out
 
 
+def confidences(completion) -> dict:
+    """Log-prob confidences of one vLLM CompletionOutput generated with logprobs >= 0."""
+    lps, texts = [], []
+    for tid, d in zip(completion.token_ids, completion.logprobs or []):
+        lp = d[tid]
+        lps.append(lp.logprob)
+        texts.append(lp.decoded_token or "")
+    if not lps:
+        return {}
+    # mark tokens that overlap a function-name span
+    full, starts = "", []
+    for t in texts:
+        starts.append(len(full))
+        full += t
+    spans = [(m.start(1), m.end(1)) for m in re.finditer(r"<function=([^>\n]*)", full)]
+    name = [lp for lp, st, t in zip(lps, starts, texts)
+            if any(st < b and st + len(t) > a for a, b in spans)]
+    return {"lp_sum": round(sum(lps), 4), "lp_min": round(min(lps), 4),
+            "lp_name": round(sum(name), 4) if name else None,
+            "lp_name_min": round(min(name), 4) if name else None}
+
+
 def summarize(rows: list[dict]) -> dict:
     n = len(rows)
     right_tool = [r for r in rows if r["tool"]]
@@ -131,6 +158,7 @@ def main():
     ap.add_argument("--gpu-memory-utilization", type=float, default=0.85)
     ap.add_argument("--quantization")
     ap.add_argument("--max-num-seqs", type=int, default=256)
+    ap.add_argument("--logprobs", action="store_true", help="record output log-prob confidences")
     args = ap.parse_args()
 
     if args.categories == ["transfer"]:
@@ -151,12 +179,15 @@ def main():
             query, system = split_question(q)
             prompts.append(render_prompt(tok, query, q["function"], system))
         t0 = time.time()
-        outs = llm.generate(prompts, SamplingParams(temperature=0.0, max_tokens=512))
+        outs = llm.generate(prompts, SamplingParams(temperature=0.0, max_tokens=512,
+                                                    logprobs=1 if args.logprobs else None))
         gen_s = time.time() - t0
         rows = []
         for (q, gt), o in zip(items, outs):
             text = o.outputs[0].text
             r = score(text, q, gt, cat)
+            if args.logprobs:
+                r.update(confidences(o.outputs[0]))
             rows.append(r)
             predictions.append({"id": q["id"], "category": cat, "n_functions": len(q["function"]),
                                 **r, "output": text})
