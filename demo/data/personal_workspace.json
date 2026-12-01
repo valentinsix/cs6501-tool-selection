@@ -1,0 +1,40 @@
+{
+  "provenance": {
+    "name": "Held-out personal workspace",
+    "created": "2026-11-30",
+    "purpose": "Practical local-agent demonstration",
+    "training_use": "none",
+    "bfcl_use": "none",
+    "note": "The schemas and records were authored after all model training and BFCL evaluation. Names and addresses are fictional demo data."
+  },
+  "calendar": [
+    {"weekday": "monday", "start": "09:00", "end": "09:30", "title": "Project stand-up", "location": "Zoom"},
+    {"weekday": "monday", "start": "14:00", "end": "15:30", "title": "Focused writing block", "location": "Rice Hall 214"},
+    {"weekday": "tuesday", "start": "10:00", "end": "10:30", "title": "Advisor check-in", "location": "Rice Hall 340"},
+    {"weekday": "tuesday", "start": "15:00", "end": "16:00", "title": "Agent demo review", "location": "Zoom"},
+    {"weekday": "wednesday", "start": "11:00", "end": "12:00", "title": "Research group meeting", "location": "Olsson 120"},
+    {"weekday": "thursday", "start": "13:30", "end": "14:15", "title": "Career advising", "location": "Bryant Hall"},
+    {"weekday": "friday", "start": "09:30", "end": "10:00", "title": "Weekly planning", "location": "Home office"}
+  ],
+  "tasks": [
+    {"id": "T-101", "title": "Prepare agent demo slides", "due_date": "Friday", "priority": "high", "status": "open"},
+    {"id": "T-102", "title": "Review experiment notes", "due_date": "Wednesday", "priority": "medium", "status": "open"},
+    {"id": "T-103", "title": "Submit reimbursement form", "due_date": "2026-12-04", "priority": "low", "status": "open"},
+    {"id": "T-104", "title": "Renew library book", "due_date": "2026-11-27", "priority": "low", "status": "done"}
+  ],
+  "expenses": [
+    {"date": "2026-11-02", "merchant": "Corner Market", "category": "groceries", "amount_usd": 42.18},
+    {"date": "2026-11-04", "merchant": "City Bus Pass", "category": "transport", "amount_usd": 25.00},
+    {"date": "2026-11-07", "merchant": "Greenberry's Coffee", "category": "dining", "amount_usd": 6.45},
+    {"date": "2026-11-10", "merchant": "Noodle House", "category": "dining", "amount_usd": 18.70},
+    {"date": "2026-11-14", "merchant": "Corner Market", "category": "groceries", "amount_usd": 51.32},
+    {"date": "2026-11-18", "merchant": "Cloud Storage", "category": "software", "amount_usd": 9.99},
+    {"date": "2026-11-22", "merchant": "Train Ticket", "category": "transport", "amount_usd": 31.50},
+    {"date": "2026-11-26", "merchant": "Blue Moon Diner", "category": "dining", "amount_usd": 24.80}
+  ],
+  "contacts": [
+    {"name": "Dr. Maya Rivera", "role": "Research advisor", "email": "maya.rivera@heldout-agent.test", "phone": "+1-202-555-0142"},
+    {"name": "Jordan Lee", "role": "Project teammate", "email": "jordan.lee@heldout-agent.test", "phone": "+1-202-555-0187"},
+    {"name": "Sam Patel", "role": "Program coordinator", "email": "sam.patel@heldout-agent.test", "phone": "+1-202-555-0126"}
+  ]
+}
