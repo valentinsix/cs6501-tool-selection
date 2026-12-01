@@ -1,4 +1,10 @@
-# BFCL demo page
+# Demos
+
+For the benchmark-only Streamlit website—sequential live 0.8B/2B/4B/9B evaluation, optional
+OpenRouter calls, and recorded BFCL comparisons—see
+[`LIVE_AGENT.md`](LIVE_AGENT.md).
+
+## Recorded BFCL page
 
 `toolsel-demo.html` is self-contained (open it in a browser, no server). Published at
 https://claude.ai/artifact/8J8hJu76sYAR9cS98XL4m9 (private).

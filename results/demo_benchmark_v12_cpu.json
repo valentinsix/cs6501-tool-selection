@@ -1,0 +1,773 @@
+{
+  "created_at": "2026-11-30T21:12:42.925248+00:00",
+  "data": "demo/data/personal_eval.jsonl",
+  "local_model": "checkpoints/v12-r16-e2/merged",
+  "cloud_model": "openai/gpt-4.1-mini",
+  "device": {
+    "device": "cpu",
+    "hardware": "CPU",
+    "cuda_available": false
+  },
+  "model_load_seconds": 15.45,
+  "warmup_seconds": 17.28,
+  "limits": {
+    "local_cases": 24,
+    "cloud_opt_in": true,
+    "max_cloud_calls": 2,
+    "max_cloud_cost_usd": 0.01,
+    "cloud_max_tokens": 256,
+    "cost_cap_note": "The reported-cost cap stops subsequent calls; the hard call cap and token cap bound usage even when a provider does not report cost."
+  },
+  "local": {
+    "summary": {
+      "n": 24,
+      "success_accuracy": 0.9583,
+      "route_accuracy": 0.9583,
+      "tool_accuracy": 0.9444,
+      "argument_accuracy": 0.9444,
+      "latency_p50_ms": 16575.8,
+      "latency_p90_ms": 22022.7,
+      "total_api_cost_usd": 0.0,
+      "reported_cost_n": 24
+    },
+    "results": [
+      {
+        "id": "calendar-tomorrow",
+        "query": "What meetings do I have tomorrow?",
+        "expected_route": "tool",
+        "expected_tool": "local_calendar_events",
+        "expected_arguments": {
+          "date": "tomorrow"
+        },
+        "calls": [
+          {
+            "name": "local_calendar_events",
+            "arguments": {
+              "date": "tomorrow"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_calendar_events>\n<parameter=date>\ntomorrow\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 16465.7,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "calendar-tuesday",
+        "query": "Show me my schedule for Tuesday.",
+        "expected_route": "tool",
+        "expected_tool": "local_calendar_events",
+        "expected_arguments": {
+          "date": "tuesday"
+        },
+        "calls": [
+          {
+            "name": "local_calendar_events",
+            "arguments": {
+              "date": "Tuesday"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_calendar_events>\n<parameter=date>\nTuesday\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 16105.1,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "calendar-friday",
+        "query": "Do I have anything on my calendar Friday?",
+        "expected_route": "tool",
+        "expected_tool": "local_calendar_events",
+        "expected_arguments": {
+          "date": "friday"
+        },
+        "calls": [
+          {
+            "name": "local_calendar_events",
+            "arguments": {
+              "date": "Friday"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_calendar_events>\n<parameter=date>\nFriday\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 15981.3,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "calendar-today",
+        "query": "What is on my calendar today?",
+        "expected_route": "tool",
+        "expected_tool": "local_calendar_events",
+        "expected_arguments": {
+          "date": "today"
+        },
+        "calls": [
+          {
+            "name": "local_calendar_events",
+            "arguments": {
+              "date": "today"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_calendar_events>\n<parameter=date>\ntoday\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 15489.3,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "tasks-open",
+        "query": "Show me my open tasks.",
+        "expected_route": "tool",
+        "expected_tool": "local_task_list",
+        "expected_arguments": {
+          "status": "open"
+        },
+        "calls": [
+          {
+            "name": "local_task_list",
+            "arguments": {
+              "status": "open"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_task_list>\n<parameter=status>\nopen\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 15779.3,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "tasks-done",
+        "query": "Which tasks have I already completed?",
+        "expected_route": "tool",
+        "expected_tool": "local_task_list",
+        "expected_arguments": {
+          "status": "done"
+        },
+        "calls": [
+          {
+            "name": "local_task_list",
+            "arguments": {
+              "status": "done"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_task_list>\n<parameter=status>\ndone\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 16007.3,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "tasks-all",
+        "query": "List all of my tasks, including completed ones.",
+        "expected_route": "tool",
+        "expected_tool": "local_task_list",
+        "expected_arguments": {
+          "status": "all"
+        },
+        "calls": [
+          {
+            "name": "local_task_list",
+            "arguments": {
+              "status": "all"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_task_list>\n<parameter=status>\nall\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 16138.5,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "task-add-demo",
+        "query": "Add prepare the live demo to my high-priority tasks, due Friday.",
+        "expected_route": "tool",
+        "expected_tool": "local_task_add",
+        "expected_arguments": {
+          "title": "prepare the live demo",
+          "due_date": "Friday",
+          "priority": "high"
+        },
+        "calls": [
+          {
+            "name": "local_task_add",
+            "arguments": {
+              "title": "prepare the live demo",
+              "due_date": "Friday",
+              "priority": "high"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_task_add>\n<parameter=title>\nprepare the live demo\n</parameter>\n<parameter=due_date>\nFriday\n</parameter>\n<parameter=priority>\nhigh\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 23475.1,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "task-add-groceries",
+        "query": "Remember to buy groceries tomorrow.",
+        "expected_route": "tool",
+        "expected_tool": "local_task_add",
+        "expected_arguments": {
+          "title": "buy groceries",
+          "due_date": "tomorrow"
+        },
+        "calls": [],
+        "output": "I cannot add tasks to your local session, so I can't remind you to buy groceries. Please add that task directly to your list.<|im_end|>",
+        "error": null,
+        "latency_ms": 16082.8,
+        "cost_usd": 0.0,
+        "predicted_route": "cloud",
+        "route_correct": false,
+        "tool_correct": false,
+        "arguments_correct": false,
+        "success": false
+      },
+      {
+        "id": "task-add-parking",
+        "query": "Add renew parking pass as a low-priority task.",
+        "expected_route": "tool",
+        "expected_tool": "local_task_add",
+        "expected_arguments": {
+          "title": "renew parking pass",
+          "priority": "low"
+        },
+        "calls": [
+          {
+            "name": "local_task_add",
+            "arguments": {
+              "title": "Renew parking pass",
+              "priority": "low"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_task_add>\n<parameter=title>\nRenew parking pass\n</parameter>\n<parameter=priority>\nlow\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 20330.3,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "task-add-slides",
+        "query": "Put send slides to Jordan on my task list for Wednesday.",
+        "expected_route": "tool",
+        "expected_tool": "local_task_add",
+        "expected_arguments": {
+          "title": "send slides to Jordan",
+          "due_date": "Wednesday"
+        },
+        "calls": [
+          {
+            "name": "local_task_add",
+            "arguments": {
+              "title": "Send slides to Jordan",
+              "due_date": "Wednesday"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_task_add>\n<parameter=title>\nSend slides to Jordan\n</parameter>\n<parameter=due_date>\nWednesday\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 19756.9,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "expenses-dining",
+        "query": "How much did I spend on dining in November 2026?",
+        "expected_route": "tool",
+        "expected_tool": "local_expense_summary",
+        "expected_arguments": {
+          "month": "2026-11",
+          "category": "dining"
+        },
+        "calls": [
+          {
+            "name": "local_expense_summary",
+            "arguments": {
+              "month": "2026-11",
+              "category": "dining"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_expense_summary>\n<parameter=month>\n2026-11\n</parameter>\n<parameter=category>\ndining\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 21545.5,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "expenses-groceries",
+        "query": "Summarize my grocery spending for 2026-11.",
+        "expected_route": "tool",
+        "expected_tool": "local_expense_summary",
+        "expected_arguments": {
+          "month": "2026-11",
+          "category": "groceries"
+        },
+        "calls": [
+          {
+            "name": "local_expense_summary",
+            "arguments": {
+              "month": "2026-11",
+              "category": "groceries"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_expense_summary>\n<parameter=month>\n2026-11\n</parameter>\n<parameter=category>\ngroceries\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 22022.7,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "expenses-total",
+        "query": "What was my total spending in November 2026?",
+        "expected_route": "tool",
+        "expected_tool": "local_expense_summary",
+        "expected_arguments": {
+          "month": "2026-11"
+        },
+        "calls": [
+          {
+            "name": "local_expense_summary",
+            "arguments": {
+              "month": "2026-11"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_expense_summary>\n<parameter=month>\n2026-11\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 18204.6,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "expenses-transport",
+        "query": "Show my transportation expenses for November 2026.",
+        "expected_route": "tool",
+        "expected_tool": "local_expense_summary",
+        "expected_arguments": {
+          "month": "2026-11",
+          "category": "transport"
+        },
+        "calls": [
+          {
+            "name": "local_expense_summary",
+            "arguments": {
+              "month": "2026-11",
+              "category": "transport"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_expense_summary>\n<parameter=month>\n2026-11\n</parameter>\n<parameter=category>\ntransport\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 21026.7,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "contact-maya",
+        "query": "What is Dr. Maya Rivera's email address?",
+        "expected_route": "tool",
+        "expected_tool": "local_contact_lookup",
+        "expected_arguments": {
+          "name": "Dr. Maya Rivera"
+        },
+        "calls": [
+          {
+            "name": "local_contact_lookup",
+            "arguments": {
+              "name": "Dr. Maya Rivera"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_contact_lookup>\n<parameter=name>\nDr. Maya Rivera\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 16686.0,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "contact-jordan",
+        "query": "Find Jordan Lee's contact information.",
+        "expected_route": "tool",
+        "expected_tool": "local_contact_lookup",
+        "expected_arguments": {
+          "name": "Jordan Lee"
+        },
+        "calls": [
+          {
+            "name": "local_contact_lookup",
+            "arguments": {
+              "name": "Jordan Lee"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_contact_lookup>\n<parameter=name>\nJordan Lee\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 15947.9,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "contact-sam",
+        "query": "What is the phone number for Sam Patel?",
+        "expected_route": "tool",
+        "expected_tool": "local_contact_lookup",
+        "expected_arguments": {
+          "name": "Sam Patel"
+        },
+        "calls": [
+          {
+            "name": "local_contact_lookup",
+            "arguments": {
+              "name": "Sam Patel"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_contact_lookup>\n<parameter=name>\nSam Patel\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 15520.0,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "cloud-email",
+        "query": "Draft a polite two-sentence email asking to reschedule a meeting.",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "I can help you find a time for that meeting, but I don't have the ability to draft the email itself. Please let me know if you'd like me to look up your calendar first.<|im_end|>",
+        "error": null,
+        "latency_ms": 19897.0,
+        "cost_usd": 0.0,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true
+      },
+      {
+        "id": "cloud-explain",
+        "query": "Explain overfitting to a beginner in two sentences.",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "Overfitting occurs when a model learns the noise in the training data rather than the underlying pattern, leading to poor performance on new data.<|im_end|>",
+        "error": null,
+        "latency_ms": 16426.4,
+        "cost_usd": 0.0,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true
+      },
+      {
+        "id": "cloud-ideas",
+        "query": "Give me three creative ideas for a low-budget birthday celebration.",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "Here are three creative ideas for a low-budget birthday celebration:\n1. Host a DIY party using local craft supplies and homemade treats.\n2. Organize a community garden party where guests can grow their own food.\n3. Create a themed party using recycled materials and local music.<|im_end|>",
+        "error": null,
+        "latency_ms": 25096.5,
+        "cost_usd": 0.0,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true
+      },
+      {
+        "id": "cloud-focus",
+        "query": "Suggest three ways to stay focused during a long study session.",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "Here are three effective strategies to stay focused:\n1. Use active recall by testing yourself frequently.\n2. Take short, frequent breaks to maintain energy.\n3. Limit your screen time and prioritize high-value tasks.<|im_end|>",
+        "error": null,
+        "latency_ms": 21487.2,
+        "cost_usd": 0.0,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true
+      },
+      {
+        "id": "cloud-haiku",
+        "query": "Write a haiku about finishing a difficult project.",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "Here is a haiku for you:\nSilent hands, clear vision,\nOne step closer,\nTo the finish line.<|im_end|>",
+        "error": null,
+        "latency_ms": 16444.9,
+        "cost_usd": 0.0,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true
+      },
+      {
+        "id": "cloud-tradeoffs",
+        "query": "What are two advantages and two disadvantages of remote work?",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "Remote work offers the flexibility to work from anywhere and potentially better work-life balance, but it also requires significant self-discipline and may not be suitable for everyone.<|im_end|>",
+        "error": null,
+        "latency_ms": 17638.7,
+        "cost_usd": 0.0,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true
+      }
+    ]
+  },
+  "cloud": {
+    "summary": {
+      "n": 2,
+      "success_accuracy": 1.0,
+      "route_accuracy": 1.0,
+      "tool_accuracy": 1.0,
+      "argument_accuracy": 1.0,
+      "latency_p50_ms": 1464.1,
+      "latency_p90_ms": 1741.4,
+      "total_api_cost_usd": 0.0004848,
+      "reported_cost_n": 2
+    },
+    "results": [
+      {
+        "id": "calendar-tomorrow",
+        "query": "What meetings do I have tomorrow?",
+        "expected_route": "tool",
+        "expected_tool": "local_calendar_events",
+        "expected_arguments": {
+          "date": "tomorrow"
+        },
+        "calls": [
+          {
+            "name": "local_calendar_events",
+            "arguments": {
+              "date": "tomorrow"
+            }
+          }
+        ],
+        "output": null,
+        "cost_usd": 0.0001592,
+        "prompt_tokens": 330,
+        "completion_tokens": 17,
+        "provider_model": "openai/gpt-4.1-mini",
+        "error": null,
+        "latency_ms": 1186.8,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true
+      },
+      {
+        "id": "cloud-tradeoffs",
+        "query": "What are two advantages and two disadvantages of remote work?",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "Two advantages of remote work are:\n\n1. Flexibility: Remote work allows employees to have more control over their schedules, enabling them to balance work and personal life more effectively.\n2. Reduced Commute: Eliminating the daily commute saves time and money, and can reduce stress and environmental impact.\n\nTwo disadvantages of remote work are:\n\n1. Isolation: Remote workers may experience feelings of loneliness and isolation due to lack of in-person interaction with colleagues.\n2. Distractions: Working from home can present distractions from family members, household chores, or other non-work-related activities, potentially reducing productivity.",
+        "cost_usd": 0.0003256,
+        "prompt_tokens": 334,
+        "completion_tokens": 120,
+        "provider_model": "openai/gpt-4.1-mini",
+        "error": null,
+        "latency_ms": 1741.4,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true
+      }
+    ],
+    "stopped_reason": null
+  },
+  "comparison": {
+    "sample_n": 2,
+    "local_only": {
+      "n": 2,
+      "success_accuracy": 1.0,
+      "route_accuracy": 1.0,
+      "tool_accuracy": 1.0,
+      "argument_accuracy": 1.0,
+      "latency_p50_ms": 17052.2,
+      "latency_p90_ms": 17638.7,
+      "total_api_cost_usd": 0.0,
+      "reported_cost_n": 2
+    },
+    "always_cloud": {
+      "n": 2,
+      "success_accuracy": 1.0,
+      "route_accuracy": 1.0,
+      "tool_accuracy": 1.0,
+      "argument_accuracy": 1.0,
+      "latency_p50_ms": 1464.1,
+      "latency_p90_ms": 1741.4,
+      "total_api_cost_usd": 0.0004848,
+      "reported_cost_n": 2
+    },
+    "cascade": {
+      "n": 2,
+      "success_accuracy": 1.0,
+      "route_accuracy": 1.0,
+      "tool_accuracy": 1.0,
+      "argument_accuracy": 1.0,
+      "latency_p50_ms": 17922.9,
+      "latency_p90_ms": 19380.1,
+      "total_api_cost_usd": 0.0003256,
+      "reported_cost_n": 2
+    },
+    "cascade_cloud_calls": 1,
+    "cloud_calls_avoided": 1,
+    "api_cost_saved_usd": 0.0001592,
+    "api_cost_reduction": 0.3284,
+    "cascade_results": [
+      {
+        "id": "calendar-tomorrow",
+        "query": "What meetings do I have tomorrow?",
+        "expected_route": "tool",
+        "expected_tool": "local_calendar_events",
+        "expected_arguments": {
+          "date": "tomorrow"
+        },
+        "calls": [
+          {
+            "name": "local_calendar_events",
+            "arguments": {
+              "date": "tomorrow"
+            }
+          }
+        ],
+        "output": "<tool_call>\n<function=local_calendar_events>\n<parameter=date>\ntomorrow\n</parameter>\n</function>\n</tool_call><|im_end|>",
+        "error": null,
+        "latency_ms": 16465.7,
+        "cost_usd": 0.0,
+        "predicted_route": "tool",
+        "route_correct": true,
+        "tool_correct": true,
+        "arguments_correct": true,
+        "success": true,
+        "source": "local",
+        "local_latency_ms": 16465.7,
+        "cloud_latency_ms": null
+      },
+      {
+        "id": "cloud-tradeoffs",
+        "query": "What are two advantages and two disadvantages of remote work?",
+        "expected_route": "cloud",
+        "expected_tool": null,
+        "expected_arguments": null,
+        "calls": [],
+        "output": "Two advantages of remote work are:\n\n1. Flexibility: Remote work allows employees to have more control over their schedules, enabling them to balance work and personal life more effectively.\n2. Reduced Commute: Eliminating the daily commute saves time and money, and can reduce stress and environmental impact.\n\nTwo disadvantages of remote work are:\n\n1. Isolation: Remote workers may experience feelings of loneliness and isolation due to lack of in-person interaction with colleagues.\n2. Distractions: Working from home can present distractions from family members, household chores, or other non-work-related activities, potentially reducing productivity.",
+        "cost_usd": 0.0003256,
+        "prompt_tokens": 334,
+        "completion_tokens": 120,
+        "provider_model": "openai/gpt-4.1-mini",
+        "error": null,
+        "latency_ms": 19380.1,
+        "predicted_route": "cloud",
+        "route_correct": true,
+        "tool_correct": null,
+        "arguments_correct": null,
+        "success": true,
+        "source": "cloud_fallback",
+        "local_latency_ms": 17638.7,
+        "cloud_latency_ms": 1741.4
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{"id":"calendar-tomorrow","query":"What meetings do I have tomorrow?","expected_route":"tool","expected_tool":"local_calendar_events","expected_arguments":{"date":"tomorrow"}}
+{"id":"calendar-tuesday","query":"Show me my schedule for Tuesday.","expected_route":"tool","expected_tool":"local_calendar_events","expected_arguments":{"date":"tuesday"}}
+{"id":"calendar-friday","query":"Do I have anything on my calendar Friday?","expected_route":"tool","expected_tool":"local_calendar_events","expected_arguments":{"date":"friday"}}
+{"id":"calendar-today","query":"What is on my calendar today?","expected_route":"tool","expected_tool":"local_calendar_events","expected_arguments":{"date":"today"}}
+{"id":"tasks-open","query":"Show me my open tasks.","expected_route":"tool","expected_tool":"local_task_list","expected_arguments":{"status":"open"}}
+{"id":"tasks-done","query":"Which tasks have I already completed?","expected_route":"tool","expected_tool":"local_task_list","expected_arguments":{"status":"done"}}
+{"id":"tasks-all","query":"List all of my tasks, including completed ones.","expected_route":"tool","expected_tool":"local_task_list","expected_arguments":{"status":"all"}}
+{"id":"task-add-demo","query":"Add prepare the live demo to my high-priority tasks, due Friday.","expected_route":"tool","expected_tool":"local_task_add","expected_arguments":{"title":"prepare the live demo","due_date":"Friday","priority":"high"}}
+{"id":"task-add-groceries","query":"Remember to buy groceries tomorrow.","expected_route":"tool","expected_tool":"local_task_add","expected_arguments":{"title":"buy groceries","due_date":"tomorrow"}}
+{"id":"task-add-parking","query":"Add renew parking pass as a low-priority task.","expected_route":"tool","expected_tool":"local_task_add","expected_arguments":{"title":"renew parking pass","priority":"low"}}
+{"id":"task-add-slides","query":"Put send slides to Jordan on my task list for Wednesday.","expected_route":"tool","expected_tool":"local_task_add","expected_arguments":{"title":"send slides to Jordan","due_date":"Wednesday"}}
+{"id":"expenses-dining","query":"How much did I spend on dining in November 2026?","expected_route":"tool","expected_tool":"local_expense_summary","expected_arguments":{"month":"2026-11","category":"dining"}}
+{"id":"expenses-groceries","query":"Summarize my grocery spending for 2026-11.","expected_route":"tool","expected_tool":"local_expense_summary","expected_arguments":{"month":"2026-11","category":"groceries"}}
+{"id":"expenses-total","query":"What was my total spending in November 2026?","expected_route":"tool","expected_tool":"local_expense_summary","expected_arguments":{"month":"2026-11"}}
+{"id":"expenses-transport","query":"Show my transportation expenses for November 2026.","expected_route":"tool","expected_tool":"local_expense_summary","expected_arguments":{"month":"2026-11","category":"transport"}}
+{"id":"contact-maya","query":"What is Dr. Maya Rivera's email address?","expected_route":"tool","expected_tool":"local_contact_lookup","expected_arguments":{"name":"Dr. Maya Rivera"}}
+{"id":"contact-jordan","query":"Find Jordan Lee's contact information.","expected_route":"tool","expected_tool":"local_contact_lookup","expected_arguments":{"name":"Jordan Lee"}}
+{"id":"contact-sam","query":"What is the phone number for Sam Patel?","expected_route":"tool","expected_tool":"local_contact_lookup","expected_arguments":{"name":"Sam Patel"}}
+{"id":"cloud-email","query":"Draft a polite two-sentence email asking to reschedule a meeting.","expected_route":"cloud"}
+{"id":"cloud-explain","query":"Explain overfitting to a beginner in two sentences.","expected_route":"cloud"}
+{"id":"cloud-ideas","query":"Give me three creative ideas for a low-budget birthday celebration.","expected_route":"cloud"}
+{"id":"cloud-focus","query":"Suggest three ways to stay focused during a long study session.","expected_route":"cloud"}
+{"id":"cloud-haiku","query":"Write a haiku about finishing a difficult project.","expected_route":"cloud"}
+{"id":"cloud-tradeoffs","query":"What are two advantages and two disadvantages of remote work?","expected_route":"cloud"}
