@@ -1,7 +1,7 @@
 # Demos
 
-For the live local-agent website—fine-tuned 0.8B routing practical personal-assistant questions
-into held-out local tools with an optional larger cloud-model fallback—see
+For the benchmark-only Streamlit website—sequential live 0.8B/2B/4B/9B evaluation, optional
+OpenRouter calls, and recorded BFCL comparisons—see
 [`LIVE_AGENT.md`](LIVE_AGENT.md).
 
 ## Recorded BFCL page

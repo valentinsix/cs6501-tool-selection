@@ -1,111 +1,123 @@
-# Live local-agent website
+# Benchmark website
 
-This is the practical proof of concept: the fine-tuned Qwen3.5-0.8B model runs locally and routes
-ordinary personal-assistant questions into calendar, task, expense, and contact tools. If it emits
-no valid tool call, the website can send the original question to a larger model through
-OpenRouter. The routing trace, arguments, result, and latency are visible in the UI. A secondary
-research mode retains the experiment-result tools.
+The Streamlit website has one purpose: compare the fine-tuned Qwen3.5-0.8B model with optional
+cloud and larger-model baselines.
 
-This is deliberately a Python/Streamlit demo, not WebLLM: it reuses the exact Hugging Face model,
-chat template, and parser used by the experiments, so it is the shortest path to a credible live
-demo. A later browser-only version would require converting and validating the model for WebGPU.
+It keeps two evaluation populations separate:
+
+- **Live application benchmark:** runs the local checkpoint on up to 24 held-out calendar, task,
+  expense, contact, and cloud-routing questions. Selected Qwen3.5 2B/4B/9B models can then run
+  sequentially on the same questions, and a capped sample can optionally be sent to OpenRouter.
+- **Recorded research comparison:** displays committed BFCL accuracy plus same-hardware latency,
+  throughput, and peak-memory measurements for the 0.8B fine-tune and untuned Qwen3.5 2B, 4B, and
+  9B baselines. Selecting these models does not load or run them.
+
+Keeping the sections separate avoids comparing accuracy from the 24-question application set with
+accuracy from the full BFCL evaluation.
 
 ## Run it
 
-From the repository root:
+From the repository root on the GPU machine:
 
 ```bash
-source activate /home/ntr2rm/envs/toolsel
-pip install -r demo/requirements.txt
+cd /p/constraindiffusion/cs6501-tool-selection
 
+export PYTHONNOUSERSITE=1
+export HF_HOME=/p/constraindiffusion/hf_cache/toolsel
 export TOOLSEL_MODEL_PATH="$PWD/checkpoints/v12-r16-e2/merged"
 
-# Optional: unsupported questions use cloud fallback when this is set.
+# Optional: enables the paid OpenRouter choice.
 source ~/.openrouter_env
 export OPENROUTER_MODEL="openai/gpt-4.1-mini"
 
-streamlit run demo/live_agent_app.py \
+CUDA_VISIBLE_DEVICES=1 \
+  /p/constraindiffusion/conda_envs/toolsel/bin/streamlit \
+  run demo/live_agent_app.py \
   --server.address 127.0.0.1 \
-  --server.corsAllowedOrigins https://ood.hpc.virginia.edu \
+  --server.port 8501 \
+  --server.headless true \
   --browser.gatherUsageStats false
 ```
 
-Open `http://localhost:8501`. The first question takes longer because the local checkpoint is loaded
-then; later questions reuse it.
-
-If the app runs on a remote GPU machine, forward the port from your laptop:
+From your laptop, forward the port:
 
 ```bash
 ssh -L 8501:localhost:8501 USER@GPU-HOST
 ```
 
-Then run the same `streamlit` command on that machine and open `http://localhost:8501` locally.
+Then open `http://localhost:8501`.
 
-The cloud portion is optional. Without `OPENROUTER_API_KEY`, local tool questions work normally
-and unsupported questions clearly report that fallback is disabled.
+## Website controls
 
-## Good demo questions
+The sidebar contains:
 
-Personal assistant mode:
+- **Merged local checkpoint:** normally `checkpoints/v12-r16-e2/merged`.
+- **Compare against:** any combination of OpenRouter cloud, Qwen3.5-2B, Qwen3.5-4B, and
+  Qwen3.5-9B.
+- **Larger-model execution:** either run every selected Qwen model live and sequentially, or show
+  only its recorded project results.
+- **OpenRouter model:** shown only when the cloud comparison is selected.
 
-- What meetings do I have tomorrow?
-- How much did I spend on dining in November 2026?
-- Add prepare the live demo to my high-priority tasks, due Friday.
-- What is Dr. Maya Rivera's email?
-- Draft a polite two-sentence email asking to reschedule a meeting. (cloud fallback)
+The recorded Qwen comparison is immediate because it reads committed JSON files. Live sequential
+mode uses the same Hugging Face backend, prompts, decoding, questions, and visible GPU for all four
+model sizes. Each checkpoint is unloaded and the CUDA cache is released before the next one loads.
+The first complete run may download roughly 30 GB of model weights into `HF_HOME`. The 9B bf16
+run requires about 19 GB of GPU memory, so use a 24 GB or larger GPU slice.
 
-Research results mode:
+OpenRouter is separate: it makes live paid calls and therefore requires the environment key, an
+explicit per-run confirmation, a hard call cap, a response-token cap, and a reported-cost stop.
 
-- `What BFCL score did xLAM-5K achieve?`
-- `Compare v1-r16-e2 and v12-r16-e2.`
-- `Where does the project discuss xLAM decontamination?`
-- `Explain LoRA to a beginner in two sentences.` (cloud fallback)
+## What is measured
 
-## Controlled local-versus-cloud benchmark
+The recorded larger-model section reports:
 
-Select Benchmark results in the website, choose the local question count and paid cloud-call cap,
-confirm CPU time and any cloud spending, then click Run benchmark now. Progress and results remain
-on the same page, and the report is saved under results/.
+- BFCL Multiple/Live Multiple mean accuracy;
+- macro accuracy over the nine transfer categories;
+- median and P90 single-request latency;
+- throughput in requests per second;
+- peak inference GPU memory.
 
-Use Reset / start over to hide the previous report, clear the cached model so cold loading is
-measured again, and restore default controls. The saved JSON reports are never deleted.
+The live application run reports:
 
-The CLI below remains available for reproducible batch runs from a GPU node. It evaluates all 24
-held-out questions locally, sends an evenly spaced sample of at most 10 questions to OpenRouter,
-and produces the same website-compatible report:
+- strict task, route, tool-selection, and argument accuracy;
+- median and P90 warm latency;
+- sequential throughput, model load time, and peak allocated GPU memory for every live local model;
+- OpenRouter cost when selected;
+- local-only, always-cloud, and local-first cascade results.
 
-    source ~/.openrouter_env
-    python -m toolsel.demo_benchmark \
-      --model checkpoints/v12-r16-e2/merged \
-      --cloud \
-      --max-cloud-calls 10 \
-      --max-cloud-cost-usd 0.05 \
-      --out results/demo_benchmark_v12.json
+Model loading and one warm-up request are reported separately. New website reports are saved under
+`results/demo_benchmark_web_*.json`.
 
-Cloud use is opt-in. The call cap is hard and each response is limited to 256 output tokens. The
-reported-cost cap stops later calls after the accumulated provider-reported cost reaches the cap;
-it cannot prevent one individual request from crossing the remaining amount. Start with
---max-cloud-calls 2 if the account balance is very small.
+The live 9B comparison uses bf16 through the same Transformers backend as the other live models.
+This differs from the older recorded 9B latency result, which used vLLM FP8; the website labels the
+two sections separately.
 
-The report compares local-only, always-cloud, and local-first cascade task success, median/P90
-latency, cloud calls, and API cost. Model-loading time is reported separately from warm request
-latency, and one warm-up generation is excluded from the measured questions. Local API cost is
-zero, but the recorded hardware still has compute and electricity cost. On cloud-fallback
-questions, correctness means choosing no local tool; the benchmark does not grade prose quality.
+## CLI benchmark
 
-## Held-out application data
+The application benchmark remains available without Streamlit:
 
-The personal workspace was authored after model training and BFCL evaluation and is never used by
-the training or evaluation pipelines. The exact-string overlap check scanned V1/V2 train and
-validation plus BFCL v4 question files: 46 identifiers over 45.8 MB, with zero matches. The saved
-report is in demo/data/decontamination_report.json. Re-run it with:
+```bash
+source ~/.openrouter_env
+python -m toolsel.demo_benchmark \
+  --model checkpoints/v12-r16-e2/merged \
+  --cloud \
+  --max-cloud-calls 10 \
+  --max-cloud-cost-usd 0.05 \
+  --out results/demo_benchmark_v12.json
+```
 
-    python scripts/check_demo_leakage.py --out demo/data/decontamination_report.json
+Omit `--cloud` for a local-only run. CUDA is required by default; `--allow-cpu` permits a
+deliberately slow CPU measurement.
 
-## Safety boundary
+## Data provenance and safety
 
-The model never gets a shell, Python execution, or arbitrary file access. It can only request the
-schemas selected in the website. Every request is parsed, schema-validated, and bounded before
-execution. Task additions change only Streamlit session memory. Repository search in research mode
-only reads selected text formats and skips data, checkpoints, hidden paths, and large files. Cloud
-fallback receives the user's question, not local file contents.
+The personal evaluation set was authored after model training and BFCL evaluation. The exact-string
+overlap check scanned V1/V2 train and validation plus BFCL v4 question files: 46 identifiers over
+45.8 MB, with zero matches. Re-run it with:
+
+```bash
+python scripts/check_demo_leakage.py --out demo/data/decontamination_report.json
+```
+
+The local model only receives allowlisted tool schemas. OpenRouter receives the benchmark question
+and the same tool schemas; it never receives repository files or API keys.

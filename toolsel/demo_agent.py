@@ -340,11 +340,17 @@ class CloudBackend(Protocol):
 
 
 class LocalToolModel:
-    """Lazy Hugging Face backend for the merged Qwen3.5-0.8B checkpoint."""
+    """Lazy Hugging Face backend for a local checkpoint or approved Hub model."""
 
-    def __init__(self, model_path: str | Path, max_new_tokens: int = 192):
+    def __init__(
+        self,
+        model_path: str | Path,
+        max_new_tokens: int = 192,
+        allow_remote: bool = False,
+    ):
         self.model_path = str(model_path)
         self.max_new_tokens = max_new_tokens
+        self.allow_remote = allow_remote
         self.model = None
         self.tokenizer = None
         self.device = None
@@ -359,7 +365,11 @@ class LocalToolModel:
         import torch
 
         path = Path(self.model_path).expanduser()
-        if not path.exists():
+        if path.exists():
+            source: str | Path = path
+        elif self.allow_remote:
+            source = self.model_path
+        else:
             raise FileNotFoundError(f"Local checkpoint not found: {path}")
         if torch.cuda.is_available():
             device = torch.device("cuda")
@@ -368,10 +378,26 @@ class LocalToolModel:
             device, dtype = torch.device("mps"), torch.float16
         else:
             device, dtype = torch.device("cpu"), torch.float32
-        tokenizer = AutoTokenizer.from_pretrained(path)
-        model = AutoModelForImageTextToText.from_pretrained(path, dtype=dtype)
+        tokenizer = AutoTokenizer.from_pretrained(source)
+        model = AutoModelForImageTextToText.from_pretrained(source, dtype=dtype)
         model.to(device).eval()
         self.tokenizer, self.model, self.device = tokenizer, model, device
+
+    def unload(self) -> None:
+        """Release model references and return cached accelerator memory."""
+        self.model = None
+        self.tokenizer = None
+        self.device = None
+        import gc
+
+        gc.collect()
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
 
     def generate(self, query: str, tools: list[dict[str, Any]]) -> str:
         self.load()

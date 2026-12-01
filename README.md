@@ -12,11 +12,12 @@ Read in this order:
 3. `todo.md`: what is done and what is open (Person A = data and training, Person B = evaluation).
 4. `docs/FORMAT.md`: the prompt and output format that training and evaluation share.
 
-Live local-agent website: `streamlit run demo/live_agent_app.py` (setup in
-[`demo/LIVE_AGENT.md`](demo/LIVE_AGENT.md)). It runs the 0.8B fine-tune as a practical personal
-assistant router over held-out local data, with an optional larger cloud model as fallback. For the
-static recorded-output presentation, open `demo/toolsel-demo.html` in a browser (see
-`demo/README.md`).
+Benchmark website: `streamlit run demo/live_agent_app.py` (setup in
+[`demo/LIVE_AGENT.md`](demo/LIVE_AGENT.md)). It runs the 0.8B fine-tune over held-out application
+questions, optionally compares the same questions with OpenRouter, and shows selectable recorded
+Qwen3.5 2B/4B/9B BFCL and efficiency baselines. It can also load those larger Qwen models
+sequentially and benchmark them live on the same application questions. For the static
+recorded-output presentation, open `demo/toolsel-demo.html` in a browser (see `demo/README.md`).
 
 **Access you need** (ask the repo owner):
 - GitHub: collaborator on `valentinsix/cs6501-tool-selection`.
@@ -89,7 +90,7 @@ slurm/                   job scripts (account neuralnets, gpu-mig; never a speci
 scripts/get_bfcl.sh      fetch pinned BFCL eval files (eval + decontamination only)
 scripts/push_checkpoint.py / merge_adapter.py   upload a run to HF / merge a LoRA adapter
 scripts/build_demo.py    rebuild demo/toolsel-demo.html from results/
-demo/live_agent_app.py   practical local personal assistant + optional cloud fallback
+demo/live_agent_app.py   benchmark website: sequential local models + optional cloud + BFCL results
 toolsel/demo_benchmark.py  capped local-vs-cloud accuracy, latency, and API-cost comparison
 ```
 

@@ -1,8 +1,12 @@
-"""Controlled local-vs-cloud benchmark for the practical agent demo.
+"""Controlled benchmark utilities for the ToolSel website.
 
 The local 0.8B model and an optional OpenRouter model see the same held-out
 questions and tool schemas. Results include strict routing/task accuracy,
 warm latency, reported API cost, and a simulated local-first cascade.
+
+The website also displays recorded Qwen3.5 2B/4B/9B baselines. Those use the
+project's BFCL results and same-hardware efficiency measurements; they are not
+mixed into the smaller held-out application benchmark.
 """
 
 from __future__ import annotations
@@ -23,6 +27,181 @@ from toolsel.demo_agent import LocalToolModel, first_assistant_turn
 from toolsel.format import ParseError, parse_tool_calls
 from toolsel.personal_tools import PERSONAL_TOOLS
 from toolsel.schema import SchemaError, validate_call
+
+
+RECORDED_BASELINES = {
+    "base-2b": {
+        "label": "Qwen3.5-2B base",
+        "role": "Larger untuned",
+        "model_path": "Qwen/Qwen3.5-2B",
+        "result_suffix": "base-2b",
+        "efficiency_suffix": "base-2b",
+    },
+    "base-4b": {
+        "label": "Qwen3.5-4B base",
+        "role": "Larger untuned",
+        "model_path": "Qwen/Qwen3.5-4B",
+        "result_suffix": "base-4b",
+        "efficiency_suffix": "base-4b",
+    },
+    "base-9b-fp8": {
+        "label": "Qwen3.5-9B base",
+        "role": "Larger untuned",
+        "model_path": "Qwen/Qwen3.5-9B",
+        "result_suffix": "base-9b-fp8",
+        "efficiency_suffix": "base-9b-fp8",
+    },
+}
+
+_RECORDED_LOCAL = {
+    "label": "ToolSel 0.8B · v12",
+    "role": "Fine-tuned local",
+    "result_suffix": "v12-r16-e2",
+    # v12 has the same merged 0.8B architecture as v1; v1 is the recorded
+    # efficiency run used by the project's existing plots and write-up.
+    "efficiency_suffix": "v1-r16-e3",
+}
+
+
+def load_recorded_baselines(
+    results_dir: str | Path,
+    baseline_ids: list[str] | tuple[str, ...],
+) -> list[dict[str, Any]]:
+    """Load the apples-to-apples BFCL and efficiency comparison shown on the website."""
+    unknown = sorted(set(baseline_ids) - RECORDED_BASELINES.keys())
+    if unknown:
+        raise ValueError(f"unknown recorded baseline(s): {', '.join(unknown)}")
+    root = Path(results_dir)
+    specs = [("toolsel-v12", _RECORDED_LOCAL)] + [
+        (baseline_id, RECORDED_BASELINES[baseline_id]) for baseline_id in baseline_ids
+    ]
+    rows = []
+    for model_id, spec in specs:
+        result_suffix = spec["result_suffix"]
+        efficiency_suffix = spec["efficiency_suffix"]
+        main = json.loads((root / f"bfcl_{result_suffix}.json").read_text(encoding="utf-8"))
+        transfer = json.loads(
+            (root / f"bfclx_{result_suffix}.json").read_text(encoding="utf-8")
+        )
+        latency = json.loads(
+            (root / f"eff_vllm_{efficiency_suffix}.json").read_text(encoding="utf-8")
+        )
+        memory = json.loads(
+            (root / f"eff_hf_{efficiency_suffix}.json").read_text(encoding="utf-8")
+        )
+        rows.append({
+            "id": model_id,
+            "label": spec["label"],
+            "role": spec["role"],
+            "main_accuracy": main["mean_accuracy"],
+            "main_n": sum(category["n"] for category in main["categories"].values()),
+            "transfer_accuracy": transfer["mean_accuracy"],
+            "transfer_n": sum(
+                category["n"] for category in transfer["categories"].values()
+            ),
+            "latency_p50_s": latency["latency_p50_s"],
+            "latency_p90_s": latency["latency_p90_s"],
+            "requests_per_s": latency["requests_per_s"],
+            "peak_gb": memory["peak_gb"],
+            "gpu": latency["gpu"],
+            "latency_quantization": latency.get("quantization"),
+            "memory_quantization": memory.get("quantization"),
+        })
+    return rows
+
+
+def summarize_live_model(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Add sequential throughput to the normal application-benchmark summary."""
+    summary = summarize(results)
+    inference_seconds = sum(
+        float(row["latency_ms"]) for row in results if row.get("latency_ms") is not None
+    ) / 1000
+    summary["inference_seconds"] = round(inference_seconds, 2)
+    summary["sequential_requests_per_s"] = (
+        round(len(results) / inference_seconds, 2) if inference_seconds else None
+    )
+    return summary
+
+
+def benchmark_live_model(
+    *,
+    model_id: str,
+    label: str,
+    model_path: str,
+    cases: list[dict[str, Any]],
+    max_new_tokens: int = 192,
+    allow_remote: bool = True,
+    on_result: Callable[[int, int, dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Load, warm, evaluate, measure, and unload one model.
+
+    This intentionally uses the same Hugging Face backend, prompts, decoding,
+    questions, and GPU for every live model. Call it serially to avoid keeping
+    multiple checkpoints resident at once.
+    """
+    import torch
+
+    backend = LocalToolModel(
+        model_path,
+        max_new_tokens=max_new_tokens,
+        allow_remote=allow_remote,
+    )
+    try:
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            torch.cuda.reset_peak_memory_stats()
+        load_started = time.perf_counter()
+        backend.load()
+        if torch.cuda.is_available():
+            torch.cuda.synchronize()
+        load_seconds = round(time.perf_counter() - load_started, 2)
+        params_b = round(
+            sum(parameter.numel() for parameter in backend.model.parameters()) / 1e9,
+            3,
+        )
+        weights_gb = (
+            round(torch.cuda.memory_allocated() / 2**30, 2)
+            if backend.device.type == "cuda"
+            else None
+        )
+
+        warmup_started = time.perf_counter()
+        backend.generate(cases[0]["query"], PERSONAL_TOOLS)
+        if backend.device.type == "cuda":
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+        warmup_seconds = round(time.perf_counter() - warmup_started, 2)
+
+        results = run_local(cases, backend, on_result=on_result)
+        if backend.device.type == "cuda":
+            torch.cuda.synchronize()
+        peak_gb = (
+            round(torch.cuda.max_memory_allocated() / 2**30, 2)
+            if backend.device.type == "cuda"
+            else None
+        )
+        hardware = (
+            torch.cuda.get_device_name(0)
+            if backend.device.type == "cuda"
+            else str(backend.device).upper()
+        )
+        return {
+            "id": model_id,
+            "label": label,
+            "model": model_path,
+            "device": str(backend.device),
+            "hardware": hardware,
+            "params_b": params_b,
+            "load_seconds": load_seconds,
+            "warmup_seconds": warmup_seconds,
+            "weights_gb": weights_gb,
+            "peak_gb": peak_gb,
+            "summary": summarize_live_model(results),
+            "results": results,
+            "error": None,
+        }
+    finally:
+        backend.unload()
 
 
 class PredictionBackend(Protocol):
