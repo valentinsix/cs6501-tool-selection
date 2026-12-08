@@ -1,7 +1,7 @@
 # Progress log
 
 What we ran, what worked, what failed and how it was fixed, and why we made each decision.
-Numbers are in `docs/RESULTS.md` and `docs/ALL_RESULTS.md`; the final write-up is `report/report.pdf`. BFCL scores below are
+Numbers are in `docs/RESULTS.md` and `docs/ALL_RESULTS.md`. BFCL scores below are
 Multiple / Live Multiple / mean, from the official AST checker.
 
 ## Setup (Oct 19)
@@ -157,7 +157,7 @@ All generation and checking used OpenRouter, Qwen3-235B. The key is only on the 
 
 ## Later experiments (Nov–Dec)
 
-Described in `report/report.pdf`, numbers in `docs/ALL_RESULTS.md`:
+Numbers in `docs/ALL_RESULTS.md`:
 
 - learning rate 1e-4 over 3 seeds (83.3 ± 1.0, the best setting);
 - v1/v2 mixture (10% of v2) and public xLAM data;
