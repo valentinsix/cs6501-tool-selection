@@ -1,0 +1,655 @@
+\documentclass[11pt]{article}
+
+\usepackage{arxiv}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black}
+
+\newcommand{\pmstd}[1]{\,{\scriptsize$\pm$#1}}
+\newcommand{\ours}{\textsc{ToolSel}}
+
+\title{Can a 0.8B Model Pick Tools as Well as a 9B?\\
+Specializing Sub-Billion-Parameter Language Models for Tool Selection}
+
+\author{
+  Michael Cardei \\
+  University of Virginia \\
+  \texttt{ntr2rm@virginia.edu}
+  \And
+  Valentin Six \\
+  University of Virginia \\
+  \texttt{jes8ft@virginia.edu}
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Language-model agents route every request through a function-calling step: pick a tool from the
+ones available and fill in its arguments. This step is narrow and structured, yet it is usually
+served by the same large general-purpose model that does everything else. We ask whether a
+sub-billion-parameter model can take over this step. We fine-tune Qwen3.5-0.8B with LoRA on
+synthetic function-calling data produced by an open-weight teacher pipeline that cost about
+\$3 in API calls, and evaluate on the held-out Multiple and Live Multiple categories of the
+Berkeley Function Calling Leaderboard (BFCL v4). Specialization lifts the 0.8B model from 60.3\%
+to 83.3\% (mean of three seeds; best run 84.0\%), above the untrained 2B (80.6\%) and within
+4 points of the untrained 9B (87.1\%), while running 5$\times$ faster and in 8$\times$ less GPU
+memory. Its tool \emph{selection} on Live Multiple (95.8\%) matches the 9B's (95.3\%); the
+remaining gap is almost entirely argument-value formatting. We find that the training data
+determines which behaviors survive (data without abstention examples drives
+``no relevant tool'' accuracy to $\approx$1\%), that the small model degrades faster than larger
+ones as look-alike tools are added to the candidate list, and that a confidence-based cascade
+which defers the 35\% least confident requests to the 9B matches the 9B's accuracy at about
+half its mean latency.
+\end{abstract}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+Code & \url{https://github.com/valentinsix/cs6501-tool-selection}\\
+Models & \url{https://huggingface.co/valentinsix/toolsel-qwen3.5-0.8b}\\
+Data & \url{https://huggingface.co/datasets/valentinsix/toolsel-data}\\
+Demo video & \url{https://youtu.be/cD-exOMncT8}\\
+\end{tabular}
+\end{center}
+
+%=====================================================================================
+\section{Introduction}
+
+Agents built on language models increasingly act through external tools: search, calendars,
+databases, messaging, and arbitrary software APIs. Every action begins with \emph{tool selection}:
+given a user request and a list of function signatures, the model must choose the right function
+(or decide that none fits) and produce well-typed arguments. Today this decision is usually made by
+a large general-purpose model, which means every routing step pays that model's latency, memory,
+and serving cost.
+
+Tool selection is, however, a much narrower problem than open-ended generation. The output is a
+short structured call, the candidate functions are given in the prompt, and success is checkable.
+This suggests that a small model, specialized for the task, could handle it, leaving the large
+model for the parts of an agent that need broad reasoning. Our project tests this directly:
+
+\begin{quote}
+\textbf{Can a sub-billion-parameter language model be specialized to perform tool selection
+competitively with substantially larger general-purpose models, and what does it cost and buy at
+serving time?}
+\end{quote}
+
+We specialize Qwen3.5-0.8B~\citep{qwen3,qwen35} with LoRA~\citep{lora} on synthetic data and
+compare it with untrained Qwen3.5 models of 2B, 4B and 9B parameters on the same GPU, on
+benchmark questions that are held out from training. Our contributions are:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item A cheap, reproducible data pipeline (\S\ref{sec:data}): a large model designs tool
+        families, a local 9B teacher writes examples, a \emph{different} large model verifies each
+        example blind, and the result is decontaminated against BFCL and split by held-out tool
+        family. Two datasets (12.9K training examples in total) cost $\approx$\$3.30.
+  \item A specialized 0.8B model that reaches 83.3\% on BFCL Multiple / Live Multiple, beating
+        the 2.6$\times$ larger 2B and closing 86\% of the gap between the 0.8B and 9B base models,
+        at 0.25\,s median latency and 2.3\,GB of GPU memory (\S\ref{sec:main}).
+  \item Analyses that explain where the remaining gap is and how the model fails:
+        error categories, transfer to parallel and abstention tasks, robustness to longer
+        candidate lists, and ablations over data size, distractor type, data mixture, public data,
+        and LoRA hyper-parameters (\S\ref{sec:analysis}).
+  \item A systems view (\S\ref{sec:cascade}, \S\ref{sec:demo}): a confidence-based cascade that
+        matches the 9B at roughly half its mean latency, and a live personal-assistant demo.
+\end{itemize}
+
+%=====================================================================================
+\section{Task, Benchmark, and Models}
+\label{sec:task}
+
+\paragraph{Task.} The input is a user request and a list of candidate function definitions (name,
+description, JSON-schema-style parameters); the output is a function call
+(Figure~\ref{fig:examples}). A prediction is correct only if it names the right function and its
+arguments pass BFCL's official AST checker: required arguments present, no unknown arguments,
+types correct, and values among the accepted answers.
+
+\paragraph{Benchmark.} Our primary evaluation uses two categories of BFCL v4~\citep{bfcl} at a
+pinned commit: \textbf{Multiple} (200 curated questions, 2--4 candidate functions) and
+\textbf{Live Multiple} (1,053 user-contributed questions with messier, real-world APIs and up to
+dozens of candidates). We report their unweighted mean, as well as \emph{tool-selection} accuracy
+(exactly one call naming the gold function). To measure transfer we also evaluate BFCL's
+Simple, Parallel, Parallel Multiple, Irrelevance (correct iff no call is made) and Live Relevance
+categories. No BFCL data is used for training; \S\ref{sec:data} describes decontamination.
+
+\begin{figure}[t]
+\centering
+\small
+\begin{tabular}{@{}p{0.47\linewidth}@{\hspace{0.04\linewidth}}p{0.47\linewidth}@{}}
+\toprule
+\textbf{Multiple} (200 questions) & \textbf{Live Multiple} (1,053 questions)\\
+\midrule
+\emph{``What is the capital of Brazil?''} &
+\emph{``Update my latte: large, coconut milk, extra sweet, and `boiling hot'.''}\\[2pt]
+Candidates: \texttt{country\_info.largest\_city}, \textbf{\texttt{country\_info.capital}},
+\texttt{country\_info.population} &
+Candidates: \texttt{ChaFod(...)}, \textbf{\texttt{ChaDri.change\_drink(...)}}\\[2pt]
+\texttt{country\_info.capital(country="Brazil")} &
+\texttt{ChaDri.change\_drink(drink\_id="latte", new\_preferences=\{size:"large", milk\_type:"coconut", ...\})}\\
+\bottomrule
+\end{tabular}
+\caption{The two BFCL categories we target. Live Multiple questions are user-contributed, with
+real (often terse) API names and argument conventions the model has to infer.}
+\label{fig:examples}
+\end{figure}
+
+\paragraph{Models.} The student is \textbf{Qwen3.5-0.8B} (0.85B parameters), a hybrid model with
+18 Gated DeltaNet (linear-attention) layers and 6 full-attention layers. References are the
+untrained \textbf{Qwen3.5-2B, 4B and 9B} models from the same family, so that differences come
+from scale and specialization rather than from tokenizer or chat format. The 9B is served in FP8 so
+that every model fits the same 24\,GB GPU slice.
+
+\paragraph{Prompt and output format.} Training and evaluation share one module
+(\texttt{toolsel/format.py}) so that the model sees byte-identical prompts in both. Tools are passed
+as BFCL function documents through Qwen3.5's own chat template with thinking disabled, and the model
+answers in Qwen's native XML tool-call format, which we parse back into BFCL's AST format using the
+tool schema to cast types. A unit test round-trips all 1,234 schema-consistent BFCL ground-truth
+answers through render~$\rightarrow$~parse unchanged, so that formatting cannot silently cost
+accuracy. All evaluation uses greedy decoding.
+
+%=====================================================================================
+\section{Design and Implementation}
+
+\subsection{Synthetic training data}
+\label{sec:data}
+
+Because BFCL is reserved for evaluation, we built our own training data. Figure~\ref{fig:pipeline}
+shows the four-stage pipeline (\texttt{toolsel/data/pipeline.py}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  stage/.style={draw=black!35, rounded corners=3pt, align=left, text width=2.95cm,
+                minimum height=2.55cm, anchor=north, font=\footnotesize, inner sep=5pt, fill=black!2},
+  tag/.style={font=\scriptsize\bfseries, fill=black!8, rounded corners=2pt, inner sep=2.5pt},
+  arr/.style={-{Latex[length=2mm]}, black!55, thick}]
+\node[stage] (s1) {\textbf{1. Design tools}\\[2pt]Families of 3--6 related APIs with parameter schemas (e.g.\ search / book / cancel flight).};
+\node[stage, right=0.45cm of s1] (s2) {\textbf{2. Write examples}\\[2pt]Pick a target and 1--3 distractors; write the request and the gold call.};
+\node[stage, right=0.45cm of s2] (s3) {\textbf{3. Verify blindly}\\[2pt]Schema checks, then an independent model solves the request without the label; keep only matches.};
+\node[stage, right=0.45cm of s3] (s4) {\textbf{4. Filter \& split}\\[2pt]Remove BFCL overlap and near-duplicates; hold out entire tool families for validation.};
+\node[tag, below=2pt of s1.south] {Qwen3-235B (API)};
+\node[tag, below=2pt of s2.south] {Qwen3.5-9B (local, FP8)};
+\node[tag, below=2pt of s3.south] {Qwen3-235B (API)};
+\node[tag, below=2pt of s4.south] {vs.\ all BFCL v4};
+\draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4);
+\end{tikzpicture}
+\caption{Data generation pipeline. The large API model is used only for the small, high-leverage
+stages (tool design, verification); the bulk generation runs on a local 9B teacher. Using a
+different model as verifier keeps the generator from approving its own mistakes.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Stages.} (1) Qwen3-235B-A22B (via OpenRouter) designs families of related functions
+across 110 services, so that each family naturally provides \emph{hard negatives}, i.e.\ tools that
+differ only subtly. (2) A local Qwen3.5-9B teacher in vLLM~\citep{vllm} picks a target function and
+2--4 candidates (distractors drawn 50\% from the same family, 25\% mixed, 25\% random), then writes a
+request in a sampled style together with the gold call. Following BFCL's convention, the gold call
+contains the required arguments plus only the optional ones the user actually stated. (3) Qwen3-235B
+solves every request \emph{blind}; an example is kept only if its call matches the gold call.
+(4) We drop any example that overlaps BFCL (shared tool names, shared 8-grams, or shingle-Jaccard
+similarity $\geq 0.5$ to any BFCL question in any category) or is a near-duplicate of another example,
+and we hold out whole tool families for validation, so our internal validation measures
+generalization to unseen tools.
+
+\paragraph{Two datasets.} \textbf{v1} contains single-call examples only. After evaluating it on
+BFCL (\S\ref{sec:transfer}) we built \textbf{v2} to fix the observed failures: 205 new tool families
+(no name overlap with v1) and three kinds of examples: \emph{single} calls where 70\% require
+normalizing a value to a format fixed by the tool description (e.g.\ dates, ``City, ST''),
+\emph{parallel} calls (the same function several times, or several functions), and \emph{none}
+examples where no tool fits and the right answer is text. A 300-example pilot (\$0.03) showed that only
+24\% of parallel examples survived verification because the generator invented IDs, so we raised their
+share before the full run. Table~\ref{tab:data} summarizes both datasets.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Training data. The blind verifier rejects 30--45\% of generated examples, most often for
+argument mismatches. Total API cost for both datasets, including pilots, was $\approx$\$3.30.}
+\label{tab:data}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+ & Functions & Generated & Verified & Train / Val & Kinds \\
+\midrule
+v1 & 936 & 9,000 & 6,098 & 5,277 / 329 & single \\
+v2 & 889 & 16,000 & 8,855 & 7,635 / 536 & single (normalized) / parallel / none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Public data.} As a comparison, we also converted Salesforce's
+\texttt{xlam-function-calling-60k}~\citep{xlam} to our format. We validated every schema and gold call,
+rejected examples with unstated optional defaults or duplicate tool names, decontaminated against BFCL
+and our v1/v2 data (queries, names, descriptions, schema fingerprints), and built nested 5K and 10K
+subsets emphasizing multi-tool selection (60\%) and parallel calls (30\%). xLAM contains no
+abstention examples.
+
+\subsection{Training}
+
+We train LoRA adapters (rank 16, $\alpha=32$, dropout 0.05) on all language-model linear layers of
+Qwen3.5-0.8B, covering both the DeltaNet projections and the attention projections (10.2M trainable
+parameters); the vision tower is untouched. The loss is computed on the assistant completion only.
+We use an effective batch size of 32, warm-up ratio 0.03, maximum length 2,048, and 2 epochs; the
+learning rate is $2\times10^{-4}$ unless stated otherwise, and $10^{-4}$ in our best configuration. A run on
+v1 takes about 1.5\,h on one 24\,GB MIG slice of an RTX PRO 6000 Blackwell, with 12\,GB peak memory;
+v1+v2 takes 3.6\,h. After training, the adapter is merged so the model can be served by vLLM like
+any base model.
+
+The main engineering obstacle was memory: Qwen3.5's 248K-token vocabulary makes the output logits
+very large (a single 6\,GB tensor at micro-batch 4), so we train with micro-batch 2 and 16
+gradient-accumulation steps. Similarly, the 9B teacher does not fit a 24\,GB slice in bf16 with room for
+a KV cache, so it runs in FP8 with a cap on concurrent sequences.
+
+\subsection{Evaluation infrastructure}
+
+\texttt{toolsel/eval\_bfcl.py} runs any model (base or merged) in vLLM on BFCL and scores it with
+BFCL's official AST checker, recording per-example outputs and an error label (no call, wrong tool,
+wrong values, missing or extra arguments, wrong number of calls). We also measure: single-request
+latency (p50/p90, 100 requests, after warm-up) and batch throughput (all 1,053 Live Multiple prompts at
+once) in vLLM, and peak memory in Transformers bf16 (\texttt{toolsel/bench\_efficiency.py});
+robustness to added candidate tools (\texttt{toolsel/eval\_robust.py}); and an offline cascade
+simulator (\texttt{scripts/cascade.py}). Every model is benchmarked on the same 24\,GB MIG slice.
+Jobs run on UVA's Rivanna cluster through Slurm; evaluation is chained automatically after each
+training job, and each run records the git commit, data manifest and configuration, and is uploaded
+to Hugging Face.
+
+%=====================================================================================
+\section{Evaluation and Findings}
+
+\subsection{Main result: specialization closes most of the gap}
+\label{sec:main}
+
+\begin{table}[t]
+\centering
+\small
+\caption{BFCL v4 accuracy (\%, official AST checker, greedy decoding). Mean is the unweighted mean
+of Multiple and Live Multiple. \emph{LM tool} is tool-selection accuracy on Live Multiple. $\pm$ is the
+sample standard deviation over 3 seeds. All fine-tuned models are Qwen3.5-0.8B + LoRA.}
+\label{tab:main}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Model & Training data & Multiple & Live Multiple & \textbf{Mean} & LM tool \\
+\midrule
+Qwen3.5-0.8B base & -- & 66.5 & 54.1 & 60.3 & 78.5 \\
+Qwen3.5-2B base   & -- & 88.5 & 72.7 & 80.6 & 93.3 \\
+Qwen3.5-4B base   & -- & 93.5 & 78.9 & 86.2 & 93.9 \\
+Qwen3.5-9B base (FP8) & -- & \textbf{94.5} & \textbf{79.7} & \textbf{87.1} & 95.3 \\
+\midrule
+\ours{} 0.8B, lr $2\!\times\!10^{-4}$ & v1 & 92.3\pmstd{1.3} & 72.2\pmstd{1.6} & 82.3\pmstd{1.4} & \textbf{96.0} \\
+\ours{} 0.8B, lr $10^{-4}$ & v1 & 92.0\pmstd{1.7} & 74.6\pmstd{0.3} & \textbf{83.3}\pmstd{1.0} & 95.8 \\
+\quad best seed & v1 & 93.0 & 74.9 & 84.0 & 96.1 \\
+\ours{} 0.8B & v1 + v2 & 90.7\pmstd{0.8} & 71.2\pmstd{0.3} & 80.9\pmstd{0.3} & 93.5 \\
+\ours{} 0.8B & v1 + 10\% of v2 & 91.5 & 74.4 & 82.9 & 95.2 \\
+\ours{} 0.8B & v2 only & 89.5 & 69.7 & 79.6 & 92.6 \\
+\ours{} 0.8B, lr $10^{-4}$ & xLAM 5K & 90.5 & 71.5 & 81.0 & 94.2 \\
+\ours{} 0.8B, lr $10^{-4}$ & v1 + xLAM 5K & 92.0 & 73.2 & 82.6 & 95.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:main} gives the headline numbers. Fine-tuning on 5.3K synthetic single-call examples raises
+the 0.8B model from 60.3\% to 83.3\% (three seeds at learning rate $10^{-4}$), a gain of 23 points that is far
+outside the $\pm$1--1.4-point seed noise. The specialized 0.8B beats the untrained 2B (80.6\%) and comes
+within 3.8 points of the 9B (87.1\%), closing 86\% of the 0.8B--9B gap. Two details stand out:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Tool selection is essentially solved.} The fine-tuned model chooses the right function on
+        99.5--100\% of Multiple and $\approx$96\% of Live Multiple questions, equal to the 9B (95.3\%). The
+        remaining gap to the 9B is in argument values (\S\ref{sec:errors}).
+  \item \textbf{Format failures disappear.} The base 0.8B answers in prose instead of calling a tool on 166
+        of 1,253 questions; after fine-tuning this never happens, and every output parses.
+\end{itemize}
+
+On our own held-out-family validation set (v1, 329 examples from 13 unseen tool families), exact match rises
+from 54.4\% to 95.7\%; base-model errors there are mostly unrequested optional arguments, the failure that
+BFCL's checker also penalizes.
+
+\paragraph{Efficiency.} Table~\ref{tab:eff} and Figure~\ref{fig:eff} put these accuracies next to their serving
+cost on the same GPU slice. The specialized model keeps the 0.8B's footprint (fine-tuning changes nothing about
+the architecture; it is even slightly faster than the base because its answers are shorter, 54 vs.\ 65 output
+tokens). Against the 9B it is 5.4$\times$ faster per request, delivers 4.3$\times$ the batch throughput, and
+needs 8.3$\times$ less peak memory, and it dominates the 2B on every axis.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Serving cost on one 24\,GB MIG slice (1/4 of an RTX PRO 6000 Blackwell). Latency and throughput
+in vLLM on Live Multiple prompts (mean 1,089 prompt tokens); memory in Transformers bf16, one request at a time
+(the 9B is served in FP8 in vLLM).}
+\label{tab:eff}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & Params & BFCL mean & p50 / p90 latency (s) & Throughput (req/s) & Weights (GB) & Peak (GB) \\
+\midrule
+Qwen3.5-0.8B base & 0.85B & 60.3 & 0.31 / 0.54 & 34.1 & 1.59 & 2.28 \\
+\textbf{\ours{} 0.8B} & 0.85B & \textbf{83.3} & \textbf{0.25 / 0.45} & \textbf{36.0} & \textbf{1.59} & \textbf{2.28} \\
+Qwen3.5-2B base & 2.21B & 80.6 & 0.60 / 1.00 & 20.6 & 4.12 & 4.84 \\
+Qwen3.5-4B base & 4.54B & 86.2 & 1.44 / 2.48 & 7.3 & 8.46 & 9.91 \\
+Qwen3.5-9B base & 9.41B & 87.1 & 1.36 / 2.33 & 8.3 & 17.53 & 19.02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/efficiency.pdf}
+\caption{Accuracy versus serving cost. Specialization moves the 0.8B model straight up: same latency and memory,
++23 points. ``Ours (v1)'' is the best single run (84.0); fine-tuned models share the 0.8B's measured efficiency.}
+\label{fig:eff}
+\end{figure}
+
+\subsection{Where the remaining errors are}
+\label{sec:errors}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/errors.pdf}
+\caption{BFCL error categories (Multiple + Live Multiple). Fine-tuning removes the base model's prose answers and
+most wrong-tool errors; what remains, for every model, is dominated by argument values.}
+\label{fig:errors}
+\end{figure}
+
+Figure~\ref{fig:errors} breaks down every model's errors. Fine-tuning halves the 0.8B's error count (550
+$\rightarrow$ 278), mainly by eliminating ``no call'' answers and cutting wrong-tool errors from 94 to 37.
+The largest remaining category, for our model and for the 9B alike, is \emph{wrong argument values}: 217 of our
+278 errors, 204 of them on Live Multiple. Inspecting them, most are string conventions that the real API expects
+but the request does not state literally: \texttt{"New York, NY"} instead of \texttt{"New York"}, \texttt{"2019"}
+for ``'19'', date formats, unit conversions, enum aliases, defaults such as \texttt{track="any"}, and silently
+corrected typos. A heuristic root-cause pass over the v1+v2 model's 231 value errors attributes the largest groups
+to locations (57), dates and times (56), numeric units (20) and enum aliases (18).
+
+This pattern was partly induced by our own data: to keep the teacher from drifting, v1 instructed it to copy
+string values verbatim from the request, which teaches the opposite of what Live Multiple rewards. v2's
+\emph{normalize} examples were designed to address this and reduced Live Multiple value errors from 252 to 214
+(at learning rate $2\!\times\!10^{-4}$), but did not close the gap.
+
+\subsection{Transfer: the data decides which behaviors survive}
+\label{sec:transfer}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/transfer.pdf}
+\caption{BFCL transfer categories that our main task does not cover. Training only on single calls (v1) removes
+the ability to decline (irrelevance $\approx$1\%); adding v2's parallel and no-tool examples restores it to the 9B's
+level.}
+\label{fig:transfer}
+\end{figure}
+
+Our first model was trained only on examples where exactly one call is correct, and BFCL's other categories
+exposed what that does (Figure~\ref{fig:transfer}, Table~\ref{tab:tradeoff}). The v1 model \emph{always} calls a
+tool: its accuracy on Irrelevance, where no candidate fits, falls from the base model's 69\% to 0.4--0.8\%.
+At learning rate $2\!\times\!10^{-4}$ it also answers parallel requests with a single call (Parallel 48.5--59.0\%);
+at $10^{-4}$, Parallel recovers to 72--76\% with three seeds, suggesting the lower learning rate erases less
+of the base model's existing ability.
+
+Adding v2 fixes both failures: Irrelevance 85.0\% (the 9B scores 84.2\%) and Parallel 79.5\% (equal to the 4B).
+This is not free. On the main benchmark v1+v2 scores 80.9\pmstd{0.3} against 82.3\pmstd{1.4} for v1 at the same
+learning rate, and the loss is in tool selection on Live Multiple (96.0 $\rightarrow$ 93.5): the model now sometimes
+abstains or makes several calls where one was expected. Neither halving the no-tool data (81.1) nor including v1
+twice (81.0) recovers it. Using only 10\% of v2 gets most of the main-benchmark accuracy back (82.9) while keeping
+Parallel at 80.0, but Irrelevance drops to 68.8. The public xLAM data teaches parallel calling well (83--86\%) but,
+having no abstention examples, also yields $\approx$0\% Irrelevance. In short, \emph{a specialized model does
+exactly what its training distribution shows it}, and abstention must be in the data explicitly.
+
+\begin{table}[t]
+\centering
+\small
+\caption{The behavior trade-off across training mixtures (BFCL accuracy, \%). Irrelevance rewards declining
+when no tool fits; Parallel rewards several calls in one answer.}
+\label{tab:tradeoff}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Training data & BFCL mean & Irrelevance & Parallel \\
+\midrule
+none (0.8B base) & 60.3 & 69.2 & 45.0 \\
+v1, lr $2\!\times\!10^{-4}$ & 82.3 & 0.4 & 59.0 \\
+v1, lr $10^{-4}$ & 84.0 & 0.4 & 75.5 \\
+v1 + v2 & 80.8 & \textbf{85.0} & 79.5 \\
+v1 + 10\% of v2 & 82.9 & 68.8 & 80.0 \\
+xLAM 5K & 81.0 & 0.0 & 83.0 \\
+v1 + xLAM 5K & 82.6 & 0.8 & \textbf{84.0} \\
+\midrule
+9B base (reference) & 87.1 & 84.2 & 84.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustness to longer candidate lists}
+\label{sec:robust}
+
+BFCL questions offer few candidates, while a real agent may expose dozens of tools. We therefore add $K$ extra
+functions, taken from other BFCL questions, to every Multiple and Live Multiple question. \emph{Similar} extras are
+the $K$ functions closest to the gold function and query by TF-IDF (excluding near-duplicates with cosine
+$\geq 0.5$, which could be valid alternatives); \emph{random} extras are drawn uniformly.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/robustness.pdf}
+\caption{Accuracy as extra candidate tools are added. Random extras cost every model little; look-alike extras
+expose the small model's weakness (84.0 $\rightarrow$ 67.9 at $K{=}16$, against 87.1 $\rightarrow$ 82.5 for the 9B).}
+\label{fig:robust}
+\end{figure}
+
+Figure~\ref{fig:robust} shows a clear scale effect. With random extras no model loses more than about 6 points. With 16
+look-alike extras the 9B loses 4.6 points and the 4B 6.8, but our fine-tuned model loses 16.1 (84.0 $\rightarrow$
+67.9), falling slightly below the 2B (69.7), and the v1+v2 model loses 20. Our model calls an injected look-alike
+tool in 13.1\% of answers versus 4.9\% for the 9B. Since some injected tools may be genuine equivalents,
+these accuracies are lower bounds, but the relative ordering is unambiguous. Our training data offered only 2--4
+candidates per example, so it never taught discrimination among long lists of similar tools; this is the second
+weakness that targeted data should address.
+
+\subsection{Ablations}
+\label{sec:ablations}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Ablations on v1 (BFCL mean, \%; single seed unless noted; seed std.\ is $\approx$1.4 points).}
+\label{tab:ablation}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Factor & Settings & BFCL mean & Finding \\
+\midrule
+Training examples & 1K / 2.5K / 5.3K (3 ep.) & 80.2 / 81.4 / 80.9 & saturates by 1K \\
+Epochs & 2 / 3 & 82.3 / 80.9 & 2 suffice \\
+LoRA rank & 16 / 32 / 64 & 82.3 / 80.8 / 77.7 & higher rank hurts \\
+Learning rate & $2\!\times\!10^{-4}$ / $10^{-4}$ (3 seeds) & 82.3 / 83.3 & lower is better \\
+Distractors & original mix / all hard / all random & 82.5 / 82.4 / 82.2 & no effect \\
+xLAM size (alone) & 5K / 10K & 81.0 / 81.3 & small gain \\
+xLAM size (with v1) & 5K / 10K & 82.6 / 82.2 & no gain \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ablation} summarizes the ablations. Three findings are worth noting:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Very little data is needed.} 1K examples already reach 80.2\%, and more data does not move BFCL
+        within noise, although internal validation keeps improving (90.6 $\rightarrow$ 95.7\%). Once tool selection
+        is learned, BFCL's remaining errors are value conventions that more of the same data does not teach.
+  \item \textbf{Hard negatives did not matter at this scale.} We redrew distractors for the same 4,607 queries as
+        all-same-family, all-random, or the original mix, and re-verified each set. All three are within 0.3 points.
+        Tool selection with 2--4 candidates is already at $\approx$96\%, so there is little left for harder
+        negatives to improve; the robustness results above suggest they would matter with longer candidate lists.
+  \item \textbf{Small updates work best.} Rank 16 beats 32 and 64, and a lower learning rate beats a higher
+        one, consistent with the parallel-call result in \S\ref{sec:transfer}: the gains come from adapting the
+        output format and selection behavior, and larger updates also overwrite abilities the base model had.
+\end{itemize}
+
+Our own synthetic data and the public xLAM data perform similarly on the main benchmark (82.3 for v1 at the same
+learning rate vs.\ 81.0 for xLAM 5K), and combining them gives no gain over v1 alone; xLAM's advantage is
+parallel calling.
+
+\subsection{A cascade: small model first, large model on doubt}
+\label{sec:cascade}
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[c]{0.47\linewidth}
+\includegraphics[width=\linewidth]{figures/cascade.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}
+\caption{Cascade: the 0.8B answers every request, and those with the lowest sequence log-probability are re-sent to
+the 9B. Mean latency counts both models for deferred requests. Deferring 35\% matches the 9B alone (87.1\%) at 0.84\,s
+instead of 1.59\,s; deferring 45--50\% slightly exceeds it (87.5\%), because the two models make partly different
+mistakes.}
+\label{fig:cascade}
+\end{minipage}
+\end{figure}
+
+The small model's errors are predictable from its own confidence: the sum of token log-probabilities of its answer
+separates correct from incorrect answers with AUROC 0.80 (0.82 for v1+v2). This makes a simple cascade
+possible~\citep{frugalgpt,routellm}: answer with the 0.8B, and re-send the least confident requests to the 9B.
+We simulate it offline from recorded outputs of both models on all 1,253 questions (Figure~\ref{fig:cascade}).
+Deferring 35\% of requests recovers the 9B's accuracy at 0.84\,s mean latency, about half of the 9B's 1.59\,s,
+and deferring 20\% already gives 85.2\%. The cascade is sequential (deferred requests pay for both models), so a
+deployment would also save the 9B's compute on the 65\% of requests it never sees.
+
+\subsection{Demo: a personal assistant on the 0.8B}
+\label{sec:demo}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Live demo benchmark: 24 personal-assistant requests written after training (18 need a calendar, task,
+expense or contact tool; 6 need none). One full RTX 6000 Ada (48\,GB), Transformers bf16, one request at a time.}
+\label{tab:demo}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Correct & p50 latency (s) & p90 latency (s) & Peak memory (GB) \\
+\midrule
+\ours{} 0.8B (v1 + v2) & 23 / 24 & \textbf{0.43} & \textbf{0.69} & \textbf{1.7} \\
+Qwen3.5-2B base & 24 / 24 & 0.52 & 2.40 & 4.3 \\
+Qwen3.5-4B base & 24 / 24 & 0.82 & 3.50 & 8.8 \\
+Qwen3.5-9B base & 24 / 24 & 1.05 & 4.58 & 17.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To see the model as a component of an application, we built a Streamlit personal assistant whose local tools cover a calendar, tasks, expenses and contacts, with an
+optional cloud fallback. The 24 test requests were written after training and checked for overlap with our data and
+BFCL. The v1+v2 model was used, since an assistant must be able to decline. It answered 23 of 24 correctly; its one
+miss was ``Remember to buy groceries tomorrow,'' which it treated as conversation rather than calling the task tool (Table~\ref{tab:demo}). The larger models are all correct on this easy set but are slower,
+especially in the tail (p90 4.6\,s for the 9B vs.\ 0.69\,s). The speed-up over the 9B is smaller here
+(2.4$\times$ at p50) than in our benchmark setup (5.4$\times$) because the demo uses a different GPU and plain
+Transformers instead of vLLM. A recording is linked at the top of this report.
+
+%=====================================================================================
+\section{Implications for AI Systems and Infrastructure}
+
+\paragraph{Specialize the narrow, frequent step.} Tool routing happens at every step of an agent, so its cost
+multiplies. Our results show that this step does not need a 9B model: a 0.85B model, adapted with 10M LoRA
+parameters, on about \$3 of synthetic data, in 1.5 GPU-hours on a quarter of a GPU, chooses tools as well as
+the 9B and is within 4 points end-to-end. It fits in 2.3\,GB, which means it can sit next to a large model on the
+same GPU, run on a CPU or edge device (our demo also runs on CPU), or be replicated cheaply for throughput. The
+general lesson is that agent pipelines can be decomposed, and their narrow, structured, verifiable stages are good
+candidates for small specialists.
+
+\paragraph{Specialists belong in front of generalists, not instead of them.} The specialist's errors are
+concentrated where the 9B is also weakest (value conventions) and where it is clearly worse (long lists of similar
+tools). Because its confidence predicts its errors, the right architecture is a cascade: the small model answers
+most requests and escalates the uncertain ones. This turns a fixed accuracy--cost point into a dial an operator can
+tune per workload, and it reaches the large model's accuracy at about half its latency while sparing it most of the
+traffic. Serving systems that support model cascades, shared GPUs across model sizes, and cheap per-request
+confidence signals (log-probabilities are free at decoding time) make this pattern practical.
+
+\paragraph{The data is the specification.} Every behavior we lost or gained came from the training mix: no
+abstention examples, no abstention; verbatim-copy instructions, verbatim values; 2--4 candidates per example, weak
+discrimination among 16 more. For anyone building specialists, this argues for evaluating the full behavior surface
+(declining, parallel calls, long tool lists) rather than the headline benchmark alone, and for treating the data
+generator as the component to iterate on. It also makes the generator part of the infrastructure: our pipeline uses
+an expensive model only for small, high-leverage stages (tool design, blind verification) and a local model for the
+bulk, which kept the total API cost near \$3.
+
+\paragraph{Benchmarking at equal hardware.} Measuring every model on the same 24\,GB slice, with the same prompt and
+decoding, made the trade-offs directly comparable. It also showed that hardware and runtime change the size of the
+benefit (5.4$\times$ in vLLM on the benchmark slice vs.\ 2.4$\times$ in Transformers on a full GPU), so efficiency claims for
+small models should always state the serving stack.
+
+\paragraph{Limitations and future work.} We evaluate on the single-turn BFCL categories, not multi-turn or
+agentic ones; the reference models are untrained, so a fine-tuned 2B or 9B would set a higher bar; and the cascade
+is simulated offline with measured latencies rather than deployed. The two weaknesses we found both point to data we
+can generate: examples whose argument values must be normalized to conventions stated (or implied) by the API, and
+examples with long candidate lists of look-alike tools. Learning a better deferral signal and comparing against
+existing small function-calling models such as xLAM-1B~\citep{xlam} are natural next steps.
+
+%=====================================================================================
+\section{Conclusion}
+
+A sub-billion-parameter model can be specialized to select tools nearly as well as a model ten times its size.
+LoRA fine-tuning of Qwen3.5-0.8B on a few thousand cheap, verified synthetic examples raises BFCL Multiple / Live
+Multiple accuracy from 60.3\% to 83.3\%, beats the untrained 2B, matches the 9B's tool selection, and runs 5$\times$
+faster in 8$\times$ less memory. Its remaining errors are argument-value conventions and confusion among many look-alike
+tools, and its own confidence reliably flags them, so the most useful deployment is as a fast first-stage router in
+front of a large model. All code, data and checkpoints are released at the links above.
+
+\paragraph{Contributions.} Valentin Six built the data-generation pipeline, the v1/v2 datasets, the training
+infrastructure and the v1/v1+v2 training runs, ablations and seeds. Michael Cardei built the BFCL evaluation
+pipeline and error analysis, the baseline and larger-model evaluations, the v1/v2 mixture and xLAM experiments, and
+the demo application. Both authors shared the analysis and writing.
+
+\begin{thebibliography}{9}
+
+\bibitem[Patil et al.(2025)]{bfcl}
+Shishir G. Patil, Huanzhi Mao, Fanjia Yan, Charlie Cheng-Jie Ji, Vishnu Suresh, Ion Stoica, and Joseph E. Gonzalez.
+\newblock The Berkeley Function Calling Leaderboard (BFCL): From tool use to agentic evaluation of large language
+models.
+\newblock In \emph{Proceedings of the International Conference on Machine Learning (ICML)}, 2025.
+
+\bibitem[Hu et al.(2022)]{lora}
+Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and Weizhu Chen.
+\newblock LoRA: Low-rank adaptation of large language models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2022.
+
+\bibitem[Yang et al.(2025)]{qwen3}
+An Yang et al. (Qwen Team).
+\newblock Qwen3 technical report.
+\newblock \emph{arXiv preprint arXiv:2505.09388}, 2025.
+
+\bibitem[Qwen Team(2026)]{qwen35}
+Qwen Team.
+\newblock Qwen3.5 models.
+\newblock \url{https://huggingface.co/Qwen/Qwen3.5-0.8B}, 2026.
+
+\bibitem[Kwon et al.(2023)]{vllm}
+Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody Hao Yu, Joseph E. Gonzalez, Hao Zhang, and
+Ion Stoica.
+\newblock Efficient memory management for large language model serving with PagedAttention.
+\newblock In \emph{Proceedings of the ACM Symposium on Operating Systems Principles (SOSP)}, 2023.
+
+\bibitem[Liu et al.(2024)]{xlam}
+Zuxin Liu, Thai Hoang, Jianguo Zhang, Ming Zhu, Tian Lan, Shirley Kokane, Juntao Tan, Weiran Yao, Zhiwei Liu,
+Yihao Feng, et al.
+\newblock APIGen: Automated pipeline for generating verifiable and diverse function-calling datasets.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+2024.
+
+\bibitem[Chen et al.(2023)]{frugalgpt}
+Lingjiao Chen, Matei Zaharia, and James Zou.
+\newblock FrugalGPT: How to use large language models while reducing cost and improving performance.
+\newblock \emph{arXiv preprint arXiv:2305.05176}, 2023.
+
+\bibitem[Ong et al.(2025)]{routellm}
+Isaac Ong, Amjad Almahairi, Vincent Wu, Wei-Lin Chiang, Tianhao Wu, Joseph E. Gonzalez, M. Waleed Kadous, and Ion
+Stoica.
+\newblock RouteLLM: Learning to route LLMs with preference data.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025.
+
+\end{thebibliography}
+
+\end{document}
