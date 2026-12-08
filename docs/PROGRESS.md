@@ -1,7 +1,7 @@
 # Progress log
 
 What we ran, what worked, what failed and how it was fixed, and why we made each decision.
-Numbers are in `docs/RESULTS.md`; task status is in `todo.md`. BFCL scores below are
+Numbers are in `docs/RESULTS.md` and `docs/ALL_RESULTS.md`; the final write-up is `report/report.pdf`. BFCL scores below are
 Multiple / Live Multiple / mean, from the official AST checker.
 
 ## Setup (Oct 19)
@@ -112,8 +112,7 @@ The verbatim rule later turned out to hurt BFCL Live, which expects normalized v
   - `v1-r16-e2` and `v12-r16-e2` with full weights;
   - the other experiment runs as LoRA files only.
 - **Demo page** (`demo/`, `scripts/build_demo.py`):
-  - replays the recorded BFCL outputs at each model's measured median speed; nothing runs live;
-  - the professor recommended a demo over slides for the checkpoint.
+  - replays the recorded BFCL outputs at each model's measured median speed; nothing runs live.
 
 ## Seeds, LoRA settings, v2 mix fixes (Oct 21–22)
 
@@ -155,17 +154,13 @@ All generation and checking used OpenRouter, Qwen3-235B. The key is only on the 
 | v2 check | $1.64 |
 | **Total** | **≈ $3.30** |
 
-About $9 of credit is left.
 
-## Open questions and next steps
+## Later experiments (Nov–Dec)
 
-- Does the half learning rate (84.0) hold up over more seeds? Does it also help v1 + v2?
-- Can the ~1.3-point loss from v1 + v2 be recovered without losing "no tool fits" and several-call
-  accuracy?
-- Argument values are still the largest error group (about 210 of the roughly 280 Live Multiple
-  errors). Targeted data would cost about $2 and would also give the ~20K point for the data-size
-  curve.
-- Write-ups still pending:
-  - error analysis across models;
-  - accuracy vs efficiency;
-  - final report and plots.
+Described in `report/report.pdf`, numbers in `docs/ALL_RESULTS.md`:
+
+- learning rate 1e-4 over 3 seeds (83.3 ± 1.0, the best setting);
+- v1/v2 mixture (10% of v2) and public xLAM data;
+- robustness to extra similar / random candidate tools (`toolsel/eval_robust.py`);
+- a cascade that sends low-confidence requests to the 9B (`scripts/cascade.py`);
+- a live personal-assistant demo (`demo/live_agent_app.py`).

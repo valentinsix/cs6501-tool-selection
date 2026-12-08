@@ -6,8 +6,7 @@ OpenRouter calls, and recorded BFCL comparisons—see
 
 ## Recorded BFCL page
 
-`toolsel-demo.html` is self-contained (open it in a browser, no server). Published at
-https://claude.ai/artifact/8J8hJu76sYAR9cS98XL4m9 (private).
+`toolsel-demo.html` is self-contained (open it in a browser, no server).
 
 It replays recorded outputs: answers are the models' real BFCL predictions from `results/`,
 timing is each model's median latency from `results/eff_vllm_*.json`. Nothing runs live.

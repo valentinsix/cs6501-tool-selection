@@ -14,3 +14,7 @@ checkpoints/
 *.fdb_latexmk
 *.fls
 .DS_Store
+
+# Local assistant files
+CLAUDE.md
+.claude/

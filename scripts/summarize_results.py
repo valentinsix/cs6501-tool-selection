@@ -45,9 +45,6 @@ RUNS = [
     ("v12half-r16-e2", "v1 + v2", "half the no-tool examples"),
     ("v1x2v2-r16-e2", "v1 x2 + v2", "v1 data twice"),
     ("v1v2p10-r16-e2", "v1 + 10% v2", "mixture sweep"),
-    ("v1v2p25-r16-e2", "v1 + 25% v2", "mixture sweep"),
-    ("v1v2p50-r16-e2", "v1 + 50% v2", "mixture sweep"),
-    ("v1v2norm-r16-e2", "v1 + v2 normalize", "mixture sweep"),
     ("xlam5k-r16-lr1e4-e2", "xLAM 5K", "public data, lr 1e-4"),
     ("xlam10k-r16-lr1e4-e2", "xLAM 10K", "public data, lr 1e-4"),
     ("v1xlam5k-r16-lr1e4-e2", "v1 + xLAM 5K", "lr 1e-4"),
@@ -208,16 +205,33 @@ def main():
     w("")
 
     # ---- demo benchmark
-    for f in sorted(glob.glob(f"{R}/demo_benchmark_*.json")):
+    cpu = [f for f in sorted(glob.glob(f"{R}/demo_benchmark_*.json")) if "_web_" not in f]
+    web = sorted(glob.glob(f"{R}/demo_benchmark_web_*.json"))[-1:]  # latest live comparison
+    if cpu or web:
+        w("## 7. Demo application benchmark (Michael)\n")
+        w("24 hand-written personal-assistant questions (calendar, tasks, expenses, contacts; 6 need "
+          "no tool), written after training and checked for overlap with training data and BFCL.\n")
+    for f in web:
+        d = load(f)
+        w(f"Live comparison (`{os.path.basename(f)}`) on {d['device'].get('hardware', '?')}, "
+          "Transformers bf16, one request at a time:\n")
+        w("| Model | Success | p50 / p90 latency (s) | Peak GB |")
+        w("|---|---|---|---|")
+        for m in d.get("live_model_comparison") or []:
+            s = m["summary"]
+            w(f"| `{m['id']}` | {pct(s['success_accuracy'])} | {s['latency_p50_ms'] / 1000:.2f} / "
+              f"{s['latency_p90_ms'] / 1000:.2f} | {m.get('peak_gb', 0):.2f} |")
+        w("")
+    for f in cpu:
         d = load(f)
         s = d["local"]["summary"]
-        w(f"## 7. Demo application benchmark (`{os.path.basename(f)}`, Michael)\n")
-        w(f"{s['n']} hand-written personal-assistant questions (calendar, tasks, expenses, "
-          f"contacts, cloud routing), checked for overlap with training data and BFCL. Model "
-          f"`{d['local_model']}` on {d.get('device', '?')}: success {pct(s['success_accuracy'])}, "
-          f"tool {pct(s['tool_accuracy'])}, arguments {pct(s['argument_accuracy'])}, p50 latency "
-          f"{s['latency_p50_ms'] / 1000:.1f}s (CPU, not comparable with the GPU numbers above). "
-          f"Cloud `{d['cloud_model']}` on a {d['cloud']['summary']['n']}-question sample.\n")
+        cloud = d.get("cloud") or {}
+        w(f"CPU run (`{os.path.basename(f)}`), model `{d['local_model']}`: success "
+          f"{pct(s['success_accuracy'])}, tool {pct(s['tool_accuracy'])}, arguments "
+          f"{pct(s['argument_accuracy'])}, p50 latency {s['latency_p50_ms'] / 1000:.1f}s (CPU, not "
+          "comparable with the GPU numbers above)."
+          + (f" Cloud `{d['cloud_model']}` on a {cloud['summary']['n']}-question sample."
+             if cloud.get("summary") else "") + "\n")
 
     open(args.out, "w").write("\n".join(L) + "\n")
     print(f"wrote {args.out} ({len(L)} lines); missing: {missing}")

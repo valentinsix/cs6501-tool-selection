@@ -15,12 +15,10 @@ Outputs:
 
 - `summary.md`: accuracy, official error counts, and provisional root-cause counts.
 - `all_errors.csv`: every failed example joined to its request, gold answer, and prediction.
-- `review_sample.csv`: a small stratified sample with blank human-review columns.
-- `review_examples.md`: the same sample in an easier-to-read format.
+- `review_examples.md`: a small stratified sample of errors, easy to read.
 
 `official_error` comes from the BFCL checker and `toolsel.eval_bfcl`. `suggested_category` is a
-heuristic based on argument names, schemas, types, and values. Confirm it manually and record the
-final label in `reviewer_category`; do not report heuristic counts as manually verified results.
+heuristic based on argument names, schemas, types, and values; it has not been manually verified.
 
 To analyze another run, change both the results file and output directory. For example:
 

@@ -50,5 +50,4 @@ These are heuristic suggestions and require confirmation from the review sample.
 - Errors by BFCL category: multiple=19, live_multiple=305
 - Comparison models: `base-0.8b`, `v1-r16-e2`, `v12-r16-e2`, `base-9b-fp8`
 
-Review `review_examples.md`, then fill `reviewer_category` in `review_sample.csv`.
-Do not treat suggested-category counts as final until the sample has been checked.
+Suggested categories are heuristic and have not been manually verified.

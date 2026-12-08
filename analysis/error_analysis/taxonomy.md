@@ -29,6 +29,6 @@ Use one primary category per error:
 - `literal_copy_or_normalization`: copied request text when the API expected normalization.
 - `schema_semantics`: misunderstood what a parameter description requires.
 - `ambiguous_gold`: model output is defensible and the accepted answer is unclear.
-- `other`: none of the above; explain in reviewer notes.
+- `other`: none of the above.
 
-The analysis script suggests these labels, but only `reviewer_category` is a human-confirmed label.
+The analysis script assigns these labels heuristically; they have not been manually verified.

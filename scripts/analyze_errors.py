@@ -267,8 +267,6 @@ def make_rows(result: dict, questions: dict, gold: dict, comparisons: dict) -> l
             "prediction": compact(pred_calls) if pred_calls else prediction.get("output", "").strip(),
             "mismatches": compact(mismatches),
             "checker_detail": prediction.get("checker_detail", ""),
-            "reviewer_category": "",
-            "reviewer_notes": "",
         }
         for name, by_id in comparisons.items():
             row[f"status_{name}"] = status(by_id.get(example_id))
@@ -313,10 +311,10 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 def write_examples(path: Path, rows: list[dict]) -> None:
     lines = [
-        "# Manual review sample",
+        "# Example errors",
         "",
-        "Fine-grained categories below are heuristic suggestions. Confirm or replace them in ",
-        "`review_sample.csv` using the `reviewer_category` and `reviewer_notes` columns.",
+        "A stratified sample of errors. Fine-grained categories are heuristic suggestions,",
+        "not manually verified.",
         "",
     ]
     for i, row in enumerate(rows, 1):
@@ -385,8 +383,7 @@ def write_summary(path: Path, source: Path, result: dict, rows: list[dict], comp
             f"{name}={count}" for name, count in category_counts.items()),
         "- Comparison models: " + ", ".join(f"`{name}`" for name in comparisons),
         "",
-        "Review `review_examples.md`, then fill `reviewer_category` in `review_sample.csv`.",
-        "Do not treat suggested-category counts as final until the sample has been checked.",
+        "Suggested categories are heuristic and have not been manually verified.",
         "",
     ])
     path.write_text("\n".join(lines))
@@ -411,7 +408,6 @@ def main() -> None:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(args.out_dir / "all_errors.csv", rows)
-    write_csv(args.out_dir / "review_sample.csv", review)
     write_examples(args.out_dir / "review_examples.md", review)
     write_summary(args.out_dir / "summary.md", args.results, result, rows, comparisons)
     print(f"{len(rows)} errors -> {args.out_dir / 'all_errors.csv'}")

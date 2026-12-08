@@ -1,7 +1,7 @@
-# Manual review sample
+# Example errors
 
-Fine-grained categories below are heuristic suggestions. Confirm or replace them in 
-`review_sample.csv` using the `reviewer_category` and `reviewer_notes` columns.
+A stratified sample of errors. Fine-grained categories are heuristic suggestions,
+not manually verified.
 
 ## 1. `live_multiple_3-2-0`
 

@@ -12,7 +12,7 @@ teachers:
     vllm_kwargs:
       quantization: fp8         # bf16 weights (17.8GB) leave no room for KV cache / CUDA graphs
       max_num_seqs: 256         # hybrid (Mamba-style) state: ~470 concurrent seqs fit in FP8
-  api:                          # paid (OpenRouter credit, ~$10 total for the project)
+  api:                          # paid API (OpenRouter)
     kind: openrouter
     model: qwen/qwen3-235b-a22b-2507
     max_cost_usd: 3.0           # hard stop for this config
