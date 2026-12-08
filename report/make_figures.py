@@ -24,12 +24,12 @@ OUT.mkdir(parents=True, exist_ok=True)
 # One color per model, fixed across every figure (reference categorical palette, light mode).
 GRAY = "#8c8c8c"
 MODELS = {
-    "base-0.8b": ("0.8B base", GRAY),
+    "base-0.8b": ("0.8B untrained", GRAY),
     "v1-r16-e2-lr1e4": ("0.8B ours (v1)", "#257de0"),
     "v12-r16-e2": ("0.8B ours (v1+v2)", "#00b894"),
-    "base-2b": ("2B base", "#f2a600"),
-    "base-4b": ("4B base", "#6a4ce2"),
-    "base-9b-fp8": ("9B base (FP8)", "#f47230"),
+    "base-2b": ("2B untrained", "#f2a600"),
+    "base-4b": ("4B untrained", "#6a4ce2"),
+    "base-9b-fp8": ("9B untrained", "#f47230"),
 }
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 
